@@ -16,4 +16,10 @@ final class AutoPlayPolicy {
 
     /** True when the screen coming on (at nowMs, a clock that counts sleep) follows a real sleep, not a quick blank. offAtMs is 0 when unknown. */
     static boolean isWake(long offAtMs, long nowMs) { return offAtMs > 0 && nowMs - offAtMs >= WAKE_AFTER_MS; }
+
+    /**
+     * When the unit went to sleep: the screen-off broadcast if one came, otherwise the last time the app's own clock tick
+     * ran (units that suspend without telling apps leave a gap in the tick). 0 when neither is known.
+     */
+    static long sleepStart(long screenOffAt, long lastAliveAt) { return screenOffAt > 0 ? screenOffAt : lastAliveAt; }
 }

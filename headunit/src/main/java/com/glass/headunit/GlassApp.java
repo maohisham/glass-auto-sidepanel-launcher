@@ -37,6 +37,7 @@ public class GlassApp extends Application {
         });
         AutoPlay.watchScreen(this);
         if (android.os.SystemClock.elapsedRealtime() < 3 * 60_000L) { StartSummary.arm("boot"); DriveRecorder.newDrive(this); DriveRecorder.recoverAfterBoot(this); }
+        AutoPlay.schedule(this, 10_000, "process started");   // a process the system started again after a sleep is a new start too; nothing happens if something already plays
         DriveEvents.sendWaiting(this);   // a summary saved before the unit went off goes as soon as the app is up
         Spike.log("process started");
         logLastExit();

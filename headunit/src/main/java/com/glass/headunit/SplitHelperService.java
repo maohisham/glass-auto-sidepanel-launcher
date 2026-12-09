@@ -28,6 +28,7 @@ public class SplitHelperService extends AccessibilityService {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long layoutStartedAt;
+    private long sideFixAt;
 
     static boolean isRunning() { return instance != null; }
     static SplitHelperService get() { return instance; }
@@ -303,6 +304,28 @@ public class SplitHelperService extends AccessibilityService {
         try { startActivity(i); Spike.log("helper: opened Settings" + (full ? " full screen" : "")); }
         catch (Exception e) { Spike.log("helper: could not open Settings (" + e.getClass().getSimpleName() + ")"); }
         fullScreenGate.done();
+    }
+
+    /**
+     * After the unit wakes from sleep: if the split came back with the map on the wrong side (the unit restores its own
+     * layout), lay it out again. Does nothing when there is no split, the side is right, or Maps is not opened automatically.
+     */
+    void checkSideLater(long ms, String why) { handler.postDelayed(() -> checkSide(why), ms); }
+
+    private void checkSide(String why) {
+        Settings s = Settings.of(this);
+        if (!s.autoOpenMaps()) return;
+        Rect d = dividerBounds();
+        if (d == null) { Spike.log("helper: " + why + ": no split on screen, nothing to put right"); return; }
+        Boolean mapFirst = mapIsFirst(d, screen().width() >= screen().height());
+        boolean wanted = SplitPlan.wantedMapFirst(s.swapSides());
+        if (!SplitPlan.wrongSide(mapFirst, wanted)) { Spike.log("helper: " + why + ": the panel is on the wanted side"); return; }
+        long now = SystemClock.elapsedRealtime();
+        if (!SplitPlan.sideFixDue(sideFixAt, now)) { Spike.log("helper: " + why + ": the side was put right a moment ago, waiting"); return; }
+        sideFixAt = now;
+        layoutStartedAt = 0;   // the one-minute guard is for a layout that just ran; this one is about a layout the unit changed
+        Spike.log("helper: " + why + ": the map is on the wrong side, laying the screen out again");
+        startLayout();
     }
 
     /** Lays the panel and map out again after full-screen Settings closed, even within a minute of the last layout. */

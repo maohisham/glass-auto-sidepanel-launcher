@@ -1,5 +1,6 @@
 package com.glass.headunit;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -39,5 +40,18 @@ public class AutoPlayPolicyTest {
         assertTrue(AutoPlayPolicy.isWake(1_000L, 1_000L + 3 * 60_000L));     // off three minutes: back in the car
         assertFalse(AutoPlayPolicy.isWake(1_000L, 1_000L + 20_000L));        // a quick blank of the screen
         assertFalse(AutoPlayPolicy.isWake(0L, 10 * 60_000L));                // never saw it go off
+    }
+
+    @Test
+    public void aSleepWithoutAScreenOffBroadcastStillCountsFromTheLastTimeWeWereAwake() {
+        // units that suspend without telling apps: no screen-off seen, but the app's own clock tick stopped 3 minutes ago
+        long off = AutoPlayPolicy.sleepStart(0L, 1_000L);
+        assertTrue(AutoPlayPolicy.isWake(off, 1_000L + 3 * 60_000L));
+        // a screen-off broadcast, when there is one, is the better answer
+        assertEquals(5_000L, AutoPlayPolicy.sleepStart(5_000L, 1_000L));
+        // nothing known at all: not a wake
+        assertFalse(AutoPlayPolicy.isWake(AutoPlayPolicy.sleepStart(0L, 0L), 10 * 60_000L));
+        // the tick keeps running while awake, so a normal gap is not a wake
+        assertFalse(AutoPlayPolicy.isWake(AutoPlayPolicy.sleepStart(0L, 100_000L), 100_000L + 40_000L));
     }
 }

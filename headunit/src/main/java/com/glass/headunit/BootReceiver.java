@@ -19,6 +19,12 @@ public class BootReceiver extends BroadcastReceiver {
         // window helper is a live service and does its own waiting; without it the panel is opened right now.
         SplitHelperService helper = SplitHelperService.get();
         if (helper != null) { helper.startLayoutAfter(12_000); return; }
+        if (SplitPlan.waitForHelper(SplitHelperService.enabled(ctx), false, android.os.SystemClock.elapsedRealtime())) {
+            // the helper is on and about to connect: it lays the screen out itself, map first. Opening the panel now would
+            // make the panel open the map beside itself, which puts the panel on the left.
+            Spike.log("boot: the window helper is on but not connected yet; it lays the screen out when it connects");
+            return;
+        }
         if (android.provider.Settings.canDrawOverlays(ctx)) {
             try {
                 ctx.startActivity(new Intent(ctx, PanelActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

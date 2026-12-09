@@ -80,4 +80,18 @@ final class SplitPlan {
         int edge = panelLast ? panelLeft : panelRight;
         return Math.abs(edge - dividerCenter) > screenW * 0.05f;
     }
+
+    /** A side fix is not started within this long of the last one: the unit is still moving the windows. */
+    static final long SIDE_FIX_GAP_MS = 30_000L;
+
+    /** True when enough time has passed since the last side fix (lastFixAt is 0 when there was none). */
+    static boolean sideFixDue(long lastFixAt, long nowMs) { return lastFixAt == 0 || nowMs - lastFixAt >= SIDE_FIX_GAP_MS; }
+
+    /**
+     * True when the window helper is switched on but not connected yet within three minutes of start-up: it lays the
+     * screen out itself the moment it connects, so opening the map beside the panel now would put the map on the wrong side.
+     */
+    static boolean waitForHelper(boolean helperEnabled, boolean helperConnected, long sinceBootMs) {
+        return helperEnabled && !helperConnected && sinceBootMs < 3 * 60_000L;
+    }
 }

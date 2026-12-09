@@ -21,13 +21,20 @@ final class AutoPlay {
     private static final long CHECK_MS = 8_000;
     private static boolean pending, attempted;
     private static long screenOffAt;   // elapsedRealtime when the screen went off, 0 while it is on
+    private static long lastAliveAt;   // elapsedRealtime of the last tick: a suspend that sends no screen-off leaves a gap here
+    private static final long TICK_MS = 30_000;
 
     /** Starts watching the screen, so a wake from sleep counts as a new start. Call once per process. */
     static void watchScreen(Context ctx) {
         android.content.IntentFilter f = new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF);
         f.addAction(android.content.Intent.ACTION_SCREEN_ON);
+        f.addAction(android.content.Intent.ACTION_USER_PRESENT);   // some units only say this when they wake
         f.addAction(android.content.Intent.ACTION_SHUTDOWN);
         f.addAction("android.intent.action.QUICKBOOT_POWEROFF");   // units that power off without the usual broadcast
+        lastAliveAt = SystemClock.elapsedRealtime();
+        H.postDelayed(new Runnable() {
+            @Override public void run() { lastAliveAt = SystemClock.elapsedRealtime(); H.postDelayed(this, TICK_MS); }
+        }, TICK_MS);
         ctx.getApplicationContext().registerReceiver(new android.content.BroadcastReceiver() {
             @Override public void onReceive(Context c, android.content.Intent i) {
                 long now = SystemClock.elapsedRealtime();
@@ -37,12 +44,17 @@ final class AutoPlay {
                     return;
                 }
                 if (android.content.Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { screenOffAt = now; DriveRecorder.onSleep(c); return; }
-                boolean wake = AutoPlayPolicy.isWake(screenOffAt, now);
-                Spike.log("screen on" + (screenOffAt > 0 ? " after " + (now - screenOffAt) / 1000 + " s off" : "") + (wake ? ": a wake from sleep" : ""));
+                long off = AutoPlayPolicy.sleepStart(screenOffAt, lastAliveAt);
+                boolean wake = AutoPlayPolicy.isWake(off, now);
+                Spike.log(i.getAction() + (off > 0 ? " after " + (now - off) / 1000 + " s" + (screenOffAt > 0 ? " off" : " without a tick") : "") + (wake ? ": a wake from sleep" : ""));
                 screenOffAt = 0;
+                lastAliveAt = now;
                 DriveRecorder.onWake(c);   // a sleep of 10 minutes or more ends the drive
                 DriveEvents.sendWaiting(c);   // anything saved while the unit slept goes now, not at the next backoff
-                if (wake) { rearm(c, "the unit woke from sleep"); StartSummary.arm("wake"); DriveRecorder.newDrive(c); }
+                if (wake) {
+                    SplitHelperService h = SplitHelperService.get();
+                    if (h != null) { h.checkSideLater(8_000, "wake"); h.checkSideLater(25_000, "wake (again)"); }   // the unit may restore the split the wrong way round
+                    rearm(c, "the unit woke from sleep"); StartSummary.arm("wake"); DriveRecorder.newDrive(c); }
             }
         }, f);
     }

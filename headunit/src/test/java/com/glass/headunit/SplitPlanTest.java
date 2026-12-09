@@ -159,4 +159,19 @@ public class SplitPlanTest {
         assertTrue(SplitPlan.outOfSync(900, 0, 560, 1920, false));
         assertFalse(SplitPlan.outOfSync(900, 0, 890, 1920, false));
     }
+
+    @Test
+    public void aFixOfTheSideWaitsHalfAMinuteAfterTheLastOne() {
+        assertTrue(SplitPlan.sideFixDue(0L, 5_000L));                 // never fixed
+        assertFalse(SplitPlan.sideFixDue(10_000L, 10_000L + 20_000L)); // the last fix is still settling
+        assertTrue(SplitPlan.sideFixDue(10_000L, 10_000L + 31_000L));
+    }
+
+    @Test
+    public void theLayoutWaitsForAWindowHelperThatIsOnButNotConnectedYetRightAfterBoot() {
+        assertTrue(SplitPlan.waitForHelper(true, false, 30_000L));    // on, connecting: it lays the screen out itself
+        assertFalse(SplitPlan.waitForHelper(false, false, 30_000L));  // off: nothing will come
+        assertFalse(SplitPlan.waitForHelper(true, true, 30_000L));    // already connected
+        assertFalse(SplitPlan.waitForHelper(true, false, 5 * 60_000L)); // long after boot it will not lay out by itself
+    }
 }
