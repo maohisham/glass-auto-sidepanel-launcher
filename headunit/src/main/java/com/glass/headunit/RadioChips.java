@@ -1,20 +1,40 @@
 package com.glass.headunit;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
-/** Which pinned stations show as chips under the radio picture. Pure. */
+/** Which stations show as chips under the radio picture: the pinned ones first, then the ones played recently. Pure. */
 final class RadioChips {
 
     private RadioChips() { }
 
-    /** The pinned stations of that radio app, in the order they were pinned, at most max. Never null. */
-    static List<Pin> pick(List<Pin> pins, String radioPkg, int max) {
+    /**
+     * Pinned stations of that radio app in the order they were pinned, then recently played stations of that app (newest
+     * first, as the history gives them), each station once, at most max. Never null.
+     */
+    static List<Pin> pick(List<Pin> pins, List<History.Entry> recent, String radioPkg, int max) {
         List<Pin> out = new ArrayList<>();
-        if (pins == null) return out;
-        for (Pin p : pins) {
-            if (out.size() >= max) break;
-            if (Pin.STATION.equals(p.kind) && radioPkg != null && radioPkg.equals(p.pkg)) out.add(p);
+        if (radioPkg == null) return out;
+        Set<String> seen = new HashSet<>();
+        if (pins != null) {
+            for (Pin p : pins) {
+                if (out.size() >= max) return out;
+                if (Pin.STATION.equals(p.kind) && radioPkg.equals(p.pkg) && p.name != null && !p.name.isEmpty() && seen.add(p.name.trim().toLowerCase(Locale.ROOT))) out.add(p);
+            }
+        }
+        if (recent != null) {
+            for (History.Entry e : recent) {
+                if (out.size() >= max) break;
+                if (!radioPkg.equals(e.pkg) || e.title == null || e.title.trim().isEmpty() || !seen.add(e.title.trim().toLowerCase(Locale.ROOT))) continue;
+                Pin p = new Pin();
+                p.pkg = radioPkg;
+                p.kind = Pin.STATION;
+                p.name = e.title.trim();
+                out.add(p);
+            }
         }
         return out;
     }

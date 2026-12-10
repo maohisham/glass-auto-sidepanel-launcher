@@ -86,13 +86,27 @@ final class PanelView extends LinearLayout {
     /** The pins changed (one was added or removed): load the station chips again. */
     void refreshStations() {
         stations = null;
+        stationsFor = null;
         if (now != null && now.pkg != null && ControlsPolicy.isRadio(now.pkg)) bindStations();
     }
 
-    /** The row of pinned stations under the radio picture: the one playing is filled with the accent. Hidden when none are pinned. */
+    /** True when the station playing already has a chip (or nothing is playing). */
+    private boolean stationShown(String title) {
+        if (title == null || title.trim().isEmpty() || stations == null) return true;
+        for (Pin p : stations) if (p.name != null && p.name.equalsIgnoreCase(title.trim())) return true;
+        return false;
+    }
+
+    /** The row of stations under the radio picture (pinned first, then recently played): the one playing is filled with the accent. Hidden when none are pinned. */
     private void bindStations() {
         if (stationRow == null) return;
-        if (stations == null) stations = RadioChips.pick(Pins.all(getContext()), Proxy.VRADIO, 4);
+        String playing = now.title == null ? "" : now.title.trim();
+        if (stations == null || (!stationShown(playing) && !playing.equals(stationsFor))) {
+            // first time, pins changed, or a station that is not in the row started playing: pick the row again.
+            // Tapping a chip that is already in the row leaves the order as it was, so the chips do not jump around.
+            stations = RadioChips.pick(Pins.all(getContext()), History.recent(getContext(), 30), Proxy.VRADIO, 4);
+            stationsFor = playing;   // a station that still has no chip (the row is full) does not pick the row again and again
+        }
         StringBuilder key = new StringBuilder(now.title == null ? "" : now.title).append('|').append(dark).append('|').append(PanelStyle.accent(dark));
         for (Pin p : stations) key.append('|').append(p.name);
         if (!Changed.key(stationsKey, key.toString())) return;
@@ -324,7 +338,7 @@ final class PanelView extends LinearLayout {
     private android.widget.HorizontalScrollView stationScroll;
     private LinearLayout stationRow;
     private java.util.List<Pin> stations;
-    private String stationsKey;
+    private String stationsKey, stationsFor;
     private java.util.function.Consumer<Pin> onPlayPin;
     private android.animation.ObjectAnimator livePulse;
     private LinearLayout chipRow;

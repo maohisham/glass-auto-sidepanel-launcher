@@ -9,6 +9,8 @@ import org.junit.Test;
 
 public class RadioChipsTest {
 
+    private static final String RADIO = "com.ilv.vradio";
+
     private static Pin pin(String pkg, String kind, String name) {
         Pin p = new Pin();
         p.pkg = pkg;
@@ -17,41 +19,65 @@ public class RadioChipsTest {
         return p;
     }
 
-    @Test
-    public void noPinsGivesNoChips() { assertTrue(RadioChips.pick(new ArrayList<Pin>(), "com.ilv.vradio", 4).isEmpty()); }
+    private static History.Entry played(String pkg, String title) {
+        History.Entry e = new History.Entry();
+        e.pkg = pkg;
+        e.title = title;
+        e.artist = "";
+        return e;
+    }
 
-    @Test
-    public void onlyStationsOfThatApp() {
-        List<Pin> pins = new ArrayList<>();
-        pins.add(pin("com.ilv.vradio", Pin.SONG, "A song"));
-        pins.add(pin("com.other.radio", Pin.STATION, "Elsewhere FM"));
-        pins.add(pin("com.ilv.vradio", Pin.STATION, "Hot FM"));
-        List<Pin> got = RadioChips.pick(pins, "com.ilv.vradio", 4);
-        assertEquals(1, got.size());
-        assertEquals("Hot FM", got.get(0).name);
+    private static List<Pin> pins(Pin... p) { return new ArrayList<>(java.util.Arrays.asList(p)); }
+
+    private static List<History.Entry> recent(History.Entry... e) { return new ArrayList<>(java.util.Arrays.asList(e)); }
+
+    private static List<String> names(List<Pin> l) {
+        List<String> n = new ArrayList<>();
+        for (Pin p : l) n.add(p.name);
+        return n;
     }
 
     @Test
-    public void keepsPinnedOrder() {
-        List<Pin> pins = new ArrayList<>();
-        pins.add(pin("com.ilv.vradio", Pin.STATION, "One"));
-        pins.add(pin("com.ilv.vradio", Pin.STATION, "Two"));
-        pins.add(pin("com.ilv.vradio", Pin.STATION, "Three"));
-        List<Pin> got = RadioChips.pick(pins, "com.ilv.vradio", 4);
-        assertEquals("One", got.get(0).name);
-        assertEquals("Two", got.get(1).name);
-        assertEquals("Three", got.get(2).name);
+    public void nothingPinnedOrPlayedGivesNoChips() {
+        assertTrue(RadioChips.pick(pins(), recent(), RADIO, 4).isEmpty());
+    }
+
+    @Test
+    public void recentStationsFillTheRowWhenNothingIsPinned() {
+        List<Pin> got = RadioChips.pick(pins(), recent(played(RADIO, "Hot FM"), played(RADIO, "Fly FM")), RADIO, 4);
+        assertEquals(java.util.Arrays.asList("Hot FM", "Fly FM"), names(got));
+        assertEquals(Pin.STATION, got.get(0).kind);
+        assertEquals(RADIO, got.get(0).pkg);
+    }
+
+    @Test
+    public void pinnedStationsComeFirstThenRecentOnes() {
+        List<Pin> got = RadioChips.pick(pins(pin(RADIO, Pin.STATION, "Era")), recent(played(RADIO, "Hot FM"), played(RADIO, "Fly FM")), RADIO, 4);
+        assertEquals(java.util.Arrays.asList("Era", "Hot FM", "Fly FM"), names(got));
+    }
+
+    @Test
+    public void aStationBothPinnedAndPlayedShowsOnce() {
+        List<Pin> got = RadioChips.pick(pins(pin(RADIO, Pin.STATION, "Hot FM")), recent(played(RADIO, "hot fm"), played(RADIO, "Fly FM")), RADIO, 4);
+        assertEquals(java.util.Arrays.asList("Hot FM", "Fly FM"), names(got));
+    }
+
+    @Test
+    public void ignoresOtherAppsSongsAndEmptyTitles() {
+        List<Pin> got = RadioChips.pick(
+                pins(pin(RADIO, Pin.SONG, "A song"), pin("com.other.radio", Pin.STATION, "Elsewhere FM")),
+                recent(played("com.other.radio", "Elsewhere FM"), played(RADIO, ""), played(RADIO, "Hot FM")), RADIO, 4);
+        assertEquals(java.util.Arrays.asList("Hot FM"), names(got));
     }
 
     @Test
     public void capsAtMax() {
-        List<Pin> pins = new ArrayList<>();
-        for (int i = 0; i < 6; i++) pins.add(pin("com.ilv.vradio", Pin.STATION, "S" + i));
-        List<Pin> got = RadioChips.pick(pins, "com.ilv.vradio", 4);
-        assertEquals(4, got.size());
-        assertEquals("S3", got.get(3).name);
+        List<Pin> ps = new ArrayList<>();
+        for (int i = 0; i < 6; i++) ps.add(pin(RADIO, Pin.STATION, "S" + i));
+        List<Pin> got = RadioChips.pick(ps, recent(played(RADIO, "Recent")), RADIO, 4);
+        assertEquals(java.util.Arrays.asList("S0", "S1", "S2", "S3"), names(got));
     }
 
     @Test
-    public void nullPinsGiveNoChips() { assertTrue(RadioChips.pick(null, "com.ilv.vradio", 4).isEmpty()); }
+    public void nullListsGiveNoChips() { assertTrue(RadioChips.pick(null, null, RADIO, 4).isEmpty()); }
 }

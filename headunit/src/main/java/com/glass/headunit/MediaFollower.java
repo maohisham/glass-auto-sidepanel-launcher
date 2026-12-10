@@ -278,7 +278,12 @@ final class MediaFollower {
         coverLoading = "";
         final int gen = ++generation;
         refreshCover(m);
-        if (title.isEmpty() || Proxy.VRADIO.equals(target.getPackageName())) { lyricsLoading = false; return; }
+        if (title.isEmpty()) { lyricsLoading = false; return; }
+        if (Proxy.VRADIO.equals(target.getPackageName())) {
+            History.record(ctx, target.getPackageName(), title, "");   // the station, so it can come back as a chip; radio has no lyrics
+            lyricsLoading = false;
+            return;
+        }
         History.record(ctx, target.getPackageName(), title, artist);
         lyricsLoading = true;
         final long dur = m.getLong(MediaMetadata.METADATA_KEY_DURATION);
