@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Glass Panel: working mockup</title>
+<style>
+  :root { --accRaw:#f2c9a0; --accbgR:#3a3128; --accfgR:#2a1c0e; }
+  :root[data-theme=dark] { color-scheme:dark; --acc:var(--accRaw); --accbg:var(--accbgR); --accfg:var(--accfgR); --acct:var(--accRaw);
+    --bg:#131314; --card:#1f2023; --card2:#2c2d30; --track:#3c4043; --nav:#0b0b0c; --line:#26272a; --dim:#9aa0a6; --dim2:#bdc1c6; --lyr:#6f7377; --txt:#e8eaed; --lyrnow:#fff;
+    --greenbg:#2e3a2f; --hover:rgba(255,255,255,.06); --hover2:rgba(255,255,255,.12); --toastbg:#e8eaed; --toastfg:#111; --sh:none;
+    --mapbg:#1d2b36; --mappark:#16473f; --maproad:#3a4a58; --mapui:#2b3a46; --mapnav:#1e2a33; --mapui-txt:#9aa7b2; --page:#0c0d0f; --ovnav:#000; --ovtxt:#e8eaed; --simbg:#26272a; --blue:#8ab4f8; --warn:#f2c94c; --bad:#ff6b6b; }
+  :root[data-theme=light] { color-scheme:light; --acc:color-mix(in srgb,var(--accRaw) 58%,#1a1a1a); --accfg:#fff; --accbg:color-mix(in srgb,var(--accRaw) 34%,#fff); --acct:color-mix(in srgb,var(--accRaw) 42%,#000);
+    --bg:#f1f3f4; --card:#ffffff; --card2:#e8eaed; --track:#d5d9de; --nav:#ffffff; --line:#e3e6ea; --dim:#5f6368; --dim2:#5f6368; --lyr:#9aa0a6; --txt:#202124; --lyrnow:#202124;
+    --greenbg:#d7f0dd; --hover:rgba(0,0,0,.05); --hover2:rgba(0,0,0,.09); --toastbg:#202124; --toastfg:#fff; --sh:0 1px 3px rgba(60,64,67,.18);
+    --mapbg:#e8eef2; --mappark:#bfe3cf; --maproad:#ffffff; --mapui:#ffffff; --mapnav:#ffffff; --mapui-txt:#5f6368; --page:#dfe3e7; --ovnav:#ffffff; --ovtxt:#202124; --simbg:#ffffff; --blue:#1a73e8; --warn:#b7791f; --bad:#d93025; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--txt); transition:background .3s; font-family:'Google Sans',system-ui,Segoe UI,Roboto,sans-serif; display:flex; flex-direction:column; align-items:center; }
+  #note { font-size:13px; opacity:.75; padding:10px 14px 4px; text-align:center; }
+  #stage { width:1040px; height:620px; transform-origin:top center; }
+  .unit { width:1040px; height:620px; border-radius:16px; overflow:hidden; display:flex; background:#000; }
+  .map { flex:1; position:relative; background:var(--mapbg); overflow:hidden; }
+  .park { position:absolute; left:8%; top:16%; width:44%; height:48%; background:var(--mappark); border-radius:32%; }
+  .road { position:absolute; background:var(--maproad); }
+  .msearch { position:absolute; left:16px; top:16px; width:62%; height:42px; border-radius:21px; background:var(--mapui); color:var(--mapui-txt); box-shadow:var(--sh); font-size:14px; display:flex; align-items:center; padding-left:18px; }
+  .mnav { position:absolute; left:0; bottom:0; width:60%; height:84px; background:var(--mapnav); box-shadow:var(--sh); border-radius:18px 18px 0 0; display:flex; align-items:center; padding:0 24px; font-size:22px; font-weight:600; }
+  .mdot { position:absolute; left:46%; top:52%; width:18px; height:18px; border-radius:50%; background:#4a90ff; border:3px solid #fff; }
+  .panel { width:340px; color:var(--txt); background:var(--bg); display:flex; flex-direction:column; position:relative; }
+  .hdr { display:flex; justify-content:space-between; align-items:center; padding:10px 16px 4px; flex:none; }
+  .spd { font-size:30px; font-weight:700; line-height:1; transition:color .2s; }
+  .spd small { font-size:13px; font-weight:400; opacity:.7; margin-left:4px; }
+  .spd.over { color:var(--bad); }
+  .clk { font-size:15px; opacity:.85; }
+  .pages { flex:1; position:relative; overflow:hidden; }
+  .page { position:absolute; inset:0; padding:6px 12px 10px; display:none; flex-direction:column; gap:10px; overflow:hidden; }
+  .page.on { display:flex; }
+  .page > * { flex-shrink:0; }
+  .page > .lyr, .page > #results, .page > #appGrid { flex-shrink:1; }
+  .scroll { overflow-y:auto; scrollbar-width:none; }
+  .scroll::-webkit-scrollbar { display:none; }
+  .card { background:var(--card); box-shadow:var(--sh); border-radius:22px; padding:14px 16px; }
+  .small { font-size:12px; color:var(--dim); }
+  .circ { border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; cursor:pointer; user-select:none; }
+  .btn { width:44px; height:44px; background:var(--card2); font-size:17px; }
+  .btn.on { background:var(--accbg); color:var(--acct); }
+  .play { width:62px; height:62px; background:var(--acc); color:var(--accfg); font-size:22px; }
+  .art { border-radius:14px; flex:none; background:linear-gradient(135deg,#c9a27e,#5b3d2e); }
+  .prog { height:5px; border-radius:3px; background:var(--track); position:relative; flex:none; }
+  .prog i { position:absolute; left:0; top:0; bottom:0; width:0; background:var(--acc); border-radius:3px; }
+  .lyr { flex:1; overflow:hidden; position:relative; font-size:17px; line-height:1.4; }
+  .lyr .inner { transition:transform .5s; }
+  .lyr div { margin-bottom:10px; color:var(--lyr); transition:color .3s, font-size .3s; }
+  .lyr .now { color:var(--lyrnow); font-weight:600; font-size:20px; }
+  .lyr:before,.lyr:after { content:""; position:absolute; left:0; right:0; height:26px; z-index:2; pointer-events:none; }
+  .lyr:before { top:0; background:linear-gradient(var(--card),transparent); }
+  .lyr:after { bottom:0; background:linear-gradient(transparent,var(--card)); }
+  .bar { height:68px; background:var(--nav); display:flex; align-items:center; justify-content:space-around; flex:none; padding:0 6px; }
+  .tab { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; color:var(--dim); cursor:pointer; padding:6px 10px; border-radius:18px; user-select:none; }
+  .tab b { font-size:21px; font-weight:400; }
+  .tab.on { background:var(--accbg); color:var(--acct); }
+  .tile { background:var(--card); box-shadow:var(--sh); border-radius:20px; padding:14px 6px 10px; text-align:center; font-size:12px; cursor:pointer; user-select:none; }
+  .tile:active, .tab:active, .btn:active, .play:active { filter:brightness(1.3); }
+  .tile .ic { width:46px; height:46px; margin:0 auto 6px; border-radius:50%; background:var(--card2); display:flex; align-items:center; justify-content:center; font-size:21px; }
+  .tile.sel { background:var(--accbg); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+  .hide { display:none !important; }
+  .live { display:inline-block; width:8px; height:8px; border-radius:50%; background:#ff5252; margin-right:6px; animation:pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity:.25; } }
+  .chip { background:var(--card2); border-radius:16px; padding:7px 13px; font-size:13px; cursor:pointer; user-select:none; }
+  .chip.on { background:var(--acc); color:var(--accfg); font-weight:600; }
+  .ov { color:var(--ovtxt); position:absolute; inset:0; z-index:30; display:none; flex-direction:column; }
+  .ov.on { display:flex; }
+  .ovh { height:60px; display:flex; align-items:center; gap:12px; padding:0 14px; font-size:18px; font-weight:600; flex:none; }
+  .ovb { flex:1; overflow-y:auto; padding:6px 12px 10px; scrollbar-width:none; }
+  .ovb::-webkit-scrollbar { display:none; }
+  .ovn { height:52px; background:var(--ovnav); display:flex; align-items:center; justify-content:space-around; font-size:20px; color:var(--dim); flex:none; }
+  .ovn span { padding:10px 26px; cursor:pointer; }
+  .item { display:flex; gap:12px; align-items:center; padding:9px 8px; border-radius:14px; cursor:pointer; margin-bottom:4px; }
+  .item:hover { background:var(--hover); }
+  .item.cur { background:var(--hover2); }
+  .item .th { width:48px; height:48px; border-radius:10px; flex:none; }
+  h4 { margin:0; font-size:18px; font-weight:600; }
+  .top { display:flex; align-items:center; gap:10px; flex:none; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:11px 4px; font-size:16px; border-bottom:1px solid var(--line); }
+  .row.now { background:var(--accbg); border-radius:14px; padding:11px 12px; border-bottom:0; }
+  .row.next { background:var(--card); border-radius:14px; padding:11px 12px; border-bottom:0; }
+  .pill { font-size:11px; background:var(--acc); color:var(--accfg); border-radius:10px; padding:2px 8px; margin-left:8px; font-weight:700; }
+  .ring { width:110px; height:110px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; background:conic-gradient(var(--acc) calc(var(--v)*1%), var(--card2) 0); }
+  .ring div { width:86px; height:86px; border-radius:50%; background:var(--card); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:30px; font-weight:700; }
+  .bars { display:flex; align-items:flex-end; gap:8px; height:80px; }
+  .bars i { flex:1; background:var(--track); border-radius:5px 5px 2px 2px; }
+  .bars i.t { background:var(--acc); }
+  .hours { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  .hours div { flex:none; width:58px; background:var(--card2); border-radius:16px; padding:8px 0; text-align:center; font-size:12px; }
+  .aqi { height:8px; border-radius:4px; background:linear-gradient(90deg,#6fcf97,#f2c94c,#f2994a,#eb5757,#bb86fc); position:relative; margin:10px 0 6px; }
+  .aqi i { position:absolute; top:-4px; width:16px; height:16px; border-radius:50%; background:#fff; left:34%; }
+  input.srch { width:100%; background:var(--card); box-shadow:var(--sh); border:0; border-radius:22px; padding:12px 16px; color:var(--txt); font-size:15px; outline:none; }
+  .sw { width:50px; height:28px; border-radius:14px; background:var(--track); position:relative; cursor:pointer; flex:none; transition:background .2s; }
+  .sw i { position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.3); transition:left .2s; }
+  .sw.on { background:var(--acc); } .sw.on i { left:25px; }
+  .step { display:flex; align-items:center; gap:12px; }
+  .toast { position:absolute; left:14px; right:14px; bottom:78px; background:var(--toastbg); color:var(--toastfg); border-radius:16px; padding:10px 14px; font-size:13px; opacity:0; transform:translateY(8px); transition:all .25s; pointer-events:none; z-index:20; text-align:center; }
+  .toast.on { opacity:1; transform:none; }
+  #sim { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; justify-content:center; }
+  #sim button { background:var(--simbg); color:var(--txt); border:1px solid var(--track); border-radius:18px; padding:8px 16px; font-size:13px; cursor:pointer; }
+  #sim button.on { background:var(--accbg); border-color:var(--acct); color:var(--acct); }
+</style></head>
+<body>
+<div id="note">Working mockup: tap the bottom tabs, play/pause, skip songs, tap the cover for the player picker. The buttons below the screen simulate a drive and the time.</div>
+<div id="stage"><div class="unit">
+
+  <div class="map">
+    <div class="park"></div>
+    <div class="road" style="left:0;right:0;top:62%;height:6px"></div>
+    <div class="road" style="top:0;bottom:0;left:60%;width:6px"></div>
+    <div class="road" style="left:18%;right:26%;top:12%;height:5px;transform:rotate(-6deg)"></div>
+    <div class="mdot"></div>
+    <div class="msearch">Search here</div>
+    <div class="mnav">Bandar Baru Bangi</div>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="hdr"><div class="spd" id="spd">0<small>km/h</small></div><div class="chip" id="scoreChip" style="font-size:15px;padding:8px 16px;box-shadow:var(--sh);cursor:pointer" onclick="go('drive')">Score <b id="scoreHdr">87</b></div></div>
+    <div class="pages">
+
+      <!-- MUSIC -->
+      <div class="page on" id="p-music">
+        <div class="card" style="display:flex;align-items:stretch;padding:0;overflow:hidden">
+          <div style="flex:1;display:flex;gap:12px;align-items:center;padding:10px 12px 10px 14px;cursor:pointer" onclick="go('prayer')" title="Prayer times">
+            <div class="circ" style="width:40px;height:40px;background:var(--greenbg);font-size:18px">&#128332;</div>
+            <div style="flex:1"><div style="font-size:15px;font-weight:600" id="nxtName">Zohor 1:01 PM</div><div class="small" id="nxtIn">In 4 minutes</div></div>
+          </div>
+          <div style="width:1px;background:var(--line);margin:10px 0"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 16px;cursor:pointer;min-width:84px" onclick="go('weather')" title="Weather">
+            <div style="font-size:20px;font-weight:600;line-height:1.1">29&deg;</div><div class="small place">Sepang</div>
+          </div>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;gap:12px;min-height:0">
+          <div style="display:flex;justify-content:flex-end;margin:-4px 0 -6px"><div class="chip" id="appChip" onclick="openAppView(pl)"></div></div>
+          <div id="songRow" style="display:flex;gap:14px;align-items:center;cursor:pointer" onclick="go('players')">
+            <div class="art" id="art" style="width:86px;height:86px"></div>
+            <div style="min-width:0"><div id="title" style="font-size:18px;font-weight:600;line-height:1.2"></div><div class="small" id="artist"></div></div>
+          </div>
+          <div id="radioBox" class="hide" style="flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;min-height:0;display:flex">
+            <div class="art" id="radioArt" onclick="go('players')" style="width:128px;height:128px;cursor:pointer"></div>
+            <div id="radioName" style="font-size:25px;font-weight:700;line-height:1.1"></div>
+            <div id="radioInfo" style="font-size:15px;color:var(--dim2)"></div>
+            <div style="color:var(--acct);font-size:13px"><span class="live"></span><span id="radioTag"></span></div>
+            <div id="stations" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px"></div>
+          </div>
+          <div class="lyr" id="lyr"><div class="inner" id="lyrIn"></div></div>
+          <div class="prog" id="prog"><i id="progI"></i></div>
+          <div id="timeRow" style="display:flex;justify-content:space-between" class="small"><span id="tNow">0:00</span><span id="tEnd">0:00</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="circ btn" id="shuf" onclick="tog('shuf')">&#8644;</div>
+            <div class="circ btn" onclick="skip(-1)">&#9198;</div>
+            <div class="circ play" id="playBtn" onclick="playPause()">&#10074;&#10074;</div>
+            <div class="circ btn" onclick="skip(1)">&#9197;</div>
+            <div class="circ btn" id="rep" onclick="tog('rep')">&#8635;</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAYERS -->
+      <div class="page scroll" id="p-players">
+        <div class="top"><div class="circ btn" onclick="go('music')">&#8249;</div><h4>Choose music</h4></div>
+        <div class="grid" id="playerGrid"></div>
+        <div class="small" style="padding:0 4px">Tap an app to open it, choose what to play, then press back.</div>
+        <div class="small" style="padding:2px 4px">Quick picks <span style="opacity:.7">&middot; hold a song on the player to pin it</span></div>
+        <div class="grid" id="pinGrid" style="grid-template-columns:repeat(2,1fr)"></div>
+        <div class="small" style="padding:2px 4px">Recent</div>
+        <div id="recentList"></div>
+        <div class="tile" style="padding:16px;font-size:15px;font-weight:600" onclick="openSearch()">&#128269;&nbsp; Search and play</div>
+      </div>
+
+      <!-- SEARCH -->
+      <div class="page" id="p-search">
+        <div class="top"><div class="circ btn" onclick="go('players')">&#8249;</div><h4>Search</h4></div>
+        <input class="srch" id="q" placeholder="Song, artist, playlist or station" oninput="renderResults()">
+        <div class="scroll" id="results" style="flex:1"></div>
+      </div>
+
+      <!-- DRIVE -->
+      <div class="page scroll" id="p-drive">
+        <div class="card" style="display:flex;gap:16px;align-items:center">
+          <div class="ring" id="ring" style="--v:87"><div><span id="score">87</span><span class="small">score</span></div></div>
+          <div style="flex:1"><div style="font-size:15px;font-weight:600">This trip</div><div class="small" id="tripLine">0.0 km &middot; 0 min</div><div class="small" style="margin-top:6px" id="alertLine">Alert above 110 km/h</div></div>
+        </div>
+        <div class="card"><div class="small" style="margin-bottom:8px">Score this week</div>
+          <div class="bars"><i style="height:60%"></i><i style="height:72%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:68%"></i><i style="height:76%"></i><i class="t" style="height:87%"></i></div>
+          <div style="display:flex;gap:8px" class="small"><span style="flex:1">M</span><span style="flex:1">T</span><span style="flex:1">W</span><span style="flex:1">T</span><span style="flex:1">F</span><span style="flex:1">S</span><span style="flex:1">S</span></div></div>
+        <div class="card" style="display:flex;justify-content:space-between"><div><div class="small">Last drive</div><div style="font-size:16px;font-weight:600">42 km &middot; 51 min</div></div><div style="text-align:right"><div class="small">Fuel</div><div style="font-size:16px;font-weight:600">RM 9.80</div></div></div>
+      </div>
+
+      <!-- PRAYER -->
+      <div class="page scroll" id="p-prayer">
+        <div class="top"><h4>Prayer times</h4><span class="small"><span class="place">Sepang</span> &middot; JAKIM <span id="zcode">SGR01</span></span></div>
+        <div id="prayerList"></div>
+        <div class="card" id="nextCard" style="padding:12px 16px">
+          <div style="display:flex;justify-content:space-between"><b id="nc1">Zohor</b><span id="nc2" class="small"></span></div>
+          <div class="prog" style="margin:10px 0 4px"><i id="ncBar" style="width:90%;background:#3ddc97"></i></div>
+        </div>
+        <div class="tile" style="padding:12px" onclick="toast('Searches Maps for a masjid nearby (mock)')">&#128332; Masjid nearby</div>
+      </div>
+
+      <!-- WEATHER -->
+      <div class="page scroll" id="p-weather">
+        <div class="top"><h4>Weather</h4><span class="small place">Sepang</span></div>
+        <div class="card" style="display:flex;gap:14px;align-items:center"><div style="font-size:44px">&#127782;</div><div><div style="font-size:40px;font-weight:700;line-height:1">29&deg;</div><div class="small">Drizzle &middot; feels 35&deg;<br>Humidity 75% &middot; Wind 5 km/h</div></div></div>
+        <div class="card"><div class="small">Air quality</div><div style="font-size:26px;font-weight:700;color:var(--warn)">87 <span style="font-size:14px;color:var(--txt);font-weight:400">US AQI &middot; Moderate</span></div><div class="aqi"><i></i></div><div class="small">PM2.5 18 &middot; PM10 18 &micro;g/m&sup3;</div></div>
+        <div class="small">Next 24 hours</div>
+        <div class="hours" id="hours"></div>
+        <div class="small">Next 7 days</div>
+        <div class="card" id="days" style="padding:6px 14px"></div>
+      </div>
+
+      <!-- APPS -->
+      <div class="page" id="p-apps">
+        <input class="srch" id="srch" placeholder="Search apps" oninput="renderApps()">
+        <div class="grid scroll" id="appGrid" style="align-content:start;flex:1"></div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page scroll" id="p-settings">
+        <div class="top"><div class="circ btn" onclick="go('apps')">&#8249;</div><h4>Settings</h4></div>
+        <div class="card">
+          <div class="row" style="padding-top:2px"><div>Speed alert<div class="small">Beeps once when over the limit</div></div><div class="sw on" id="swAlert" onclick="toggleAlert()"><i></i></div></div>
+          <div class="row"><div>Alert above</div><div class="step"><div class="circ btn" style="width:36px;height:36px" onclick="limit(-5)">&minus;</div><b id="lim">110</b><div class="circ btn" style="width:36px;height:36px" onclick="limit(5)">+</div></div></div>
+          <div class="row"><div>Auto-play last player<div class="small">Resumes after start or wake</div></div><div class="sw on" onclick="this.classList.toggle('on')"><i></i></div></div>
+          <div class="row" style="flex-direction:column;align-items:flex-start;gap:10px"><div>Theme<div class="small" id="themeSub">Auto follows the time of day</div></div><div style="display:flex;gap:6px"><div class="chip" data-th="dark" onclick="setTheme('dark')">Dark</div><div class="chip" data-th="light" onclick="setTheme('light')">Light</div><div class="chip" data-th="auto" onclick="setTheme('auto')">Auto</div></div></div>
+          <div class="row" style="border:0"><div>Map on the left</div><div class="sw on" onclick="this.classList.toggle('on')"><i></i></div></div>
+        </div>
+      </div>
+
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="ov" id="appOv">
+      <div class="ovh" id="ovHead"></div>
+      <div class="ovb" id="ovBody"></div>
+      <div class="ovn"><span onclick="closeAppView()" title="Back">&#9664;</span><span onclick="closeAppView()">&#9679;</span><span onclick="closeAppView()">&#9632;</span></div>
+    </div>
+    <div class="bar" id="bar">
+      <div class="tab on" data-p="music" onclick="go('music')"><b>&#9835;</b>Music</div>
+      <div class="tab" data-p="drive" onclick="go('drive')"><b>&#128663;</b>Drive</div>
+      <div class="tab" data-p="prayer" onclick="go('prayer')"><b>&#9790;</b>Prayer</div>
+      <div class="tab" data-p="weather" onclick="go('weather')"><b>&#9728;</b>Weather</div>
+      <div class="tab" data-p="apps" onclick="go('apps')"><b>&#9783;</b>Apps</div>
+    </div>
+  </div>
+
+</div>
+<div id="sim"><button id="bTheme" onclick="cycleTheme()">Theme: Auto</button><button id="bLoc" onclick="cycleZone()">Location: Sepang</button><button id="bDrive" onclick="simDrive()">Simulate driving</button><button onclick="simTime(60)">Time +1 hour</button><button onclick="simTime(-60)">Time &minus;1 hour</button></div>
+</div>
+
+<script>
+// ---------- stage scaling
+function fit(){ var s=Math.min(innerWidth/1060,(innerHeight-120)/620,1.4); var st=document.getElementById('stage'); st.style.transform='scale('+s+')'; st.style.height=(640*s)+'px'; st.style.marginBottom='0'; }
+addEventListener('resize',fit); fit();
+
+// ---------- songs (placeholder lyric lines, not real lyrics)
+var songs=[
+ {t:'Easy On Me (Live at the NRJ Awards)',a:'Adele',dur:227,art:'linear-gradient(135deg,#c9a27e,#5b3d2e)',acc:'#f2c9a0',bg:'#3a3128',fg:'#2a1c0e',
+  l:['Lyrics scroll along here','Each line lights up in turn','The current line is bigger','And the lines around it fade','Two lines before, two after','So you can glance and keep going','Tap the cover to change player']},
+ {t:'Night Drive',a:'Placeholder Artist',dur:200,art:'linear-gradient(135deg,#ff6a88,#3b1f5c)',acc:'#ff9db4',bg:'#3b2230',fg:'#33101c',
+  l:['Another song, another colour','The accent follows the cover','Buttons and tabs pick it up','Dark cards stay the same','Easy to read at night','Easy to read in daylight too']},
+ {t:'Morning Highway',a:'Sample Band',dur:185,art:'linear-gradient(135deg,#6ec6ff,#1b3a6b)',acc:'#9ec9ff',bg:'#22313f',fg:'#0e2236',
+  l:['A third example track','Blue this time','Same layout, new accent','Skip back and forth to compare','Press play or pause anytime']}
+];
+var stations=[['Hot FM','Now: Sample Song \u00b7 Sample Band','linear-gradient(135deg,#ff8a50,#b3260e)','#ffb089','#40241a','#2a0d03'],
+ ['Fly FM','Now: Another Track \u00b7 Demo Artist','linear-gradient(135deg,#4dd0e1,#12506b)','#8fe3ee','#1b3a44','#06242e'],
+ ['Suria FM','Morning show \u00b7 Traffic update at 8','linear-gradient(135deg,#f6d365,#a8681b)','#f6d365','#3b3320','#2d1f05'],
+ ['Era','Now: Third Song \u00b7 Example Band','linear-gradient(135deg,#a18cd1,#40256b)','#c3b1ee','#2c2640','#1a1030']];
+var st=0;
+function isRadio(){return pl===1;}
+var si=0,t=0,playing=true,players=[['YouTube Music','&#9654;','#fff'],['VRadio','VR','#5b6cc9'],['Spotify','&#9835;','#1db954']],pl=0;
+function mmss(s){s=Math.floor(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+function loadSong(){
+  var rd=isRadio();
+  document.getElementById('appChip').innerHTML=players[pl][1]+' &nbsp;'+players[pl][0]+' &rsaquo;';
+  ['songRow','lyr','prog','timeRow','shuf','rep'].forEach(function(i){document.getElementById(i).classList.toggle('hide',rd);});
+  document.getElementById('radioBox').classList.toggle('hide',!rd);
+  if(rd){
+    var x=stations[st],r2=document.documentElement.style;
+    r2.setProperty('--accRaw',x[3]);r2.setProperty('--accbgR',x[4]);r2.setProperty('--accfgR',x[5]);
+    document.getElementById('radioArt').style.background=x[2];
+    document.getElementById('radioName').textContent=x[0];document.getElementById('radioInfo').textContent=x[1];
+    document.getElementById('radioTag').textContent=players[pl][0]+' \u00b7 LIVE';
+    document.getElementById('stations').innerHTML=stations.map(function(z,i){return '<div class="chip'+(i===st?' on':'')+'" onclick="setStation('+i+')">'+z[0]+'</div>';}).join('');
+    paint();return;
+  }
+  var s=songs[si],r=document.documentElement.style;
+  r.setProperty('--accRaw',s.acc);r.setProperty('--accbgR',s.bg);r.setProperty('--accfgR',s.fg);
+  document.getElementById('art').style.background=s.art;
+  document.getElementById('title').textContent=s.t;document.getElementById('artist').textContent=s.a+' · '+players[pl][0];
+  document.getElementById('tEnd').textContent=mmss(s.dur);
+  document.getElementById('lyrIn').innerHTML=s.l.map(function(x){return '<div>'+x+'</div>';}).join('');
+  paint();
+}
+function paint(){
+  document.getElementById('playBtn').innerHTML=playing?'&#10074;&#10074;':'&#9654;';
+  if(isRadio())return;
+  var s=songs[si];
+  document.getElementById('progI').style.width=(t/s.dur*100)+'%';
+  document.getElementById('tNow').textContent=mmss(t);
+  var n=s.l.length,idx=Math.min(n-1,Math.floor(t/(s.dur/n)*1));
+  idx=Math.min(n-1,Math.floor(t/4)%n); // a line every 4 s so the demo moves
+  var ds=document.querySelectorAll('#lyrIn div');
+  ds.forEach(function(d,i){d.className=i===idx?'now':'';});
+  var inner=document.getElementById('lyrIn'),box=document.getElementById('lyr'),cur=ds[idx];
+  if(cur) inner.style.transform='translateY('+(box.clientHeight*0.33-cur.offsetTop-cur.offsetHeight/2)+'px)';
+  document.getElementById('playBtn').innerHTML=playing?'&#10074;&#10074;':'&#9654;';
+}
+function playPause(){playing=!playing;paint();}
+function skip(d){if(isRadio()){setStation((st+d+stations.length)%stations.length);return;}si=(si+d+songs.length)%songs.length;t=0;loadSong();}
+function setStation(i){st=i;loadSong();toast('Tuned to '+stations[i][0]);}
+function tog(id){document.getElementById(id).classList.toggle('on');}
+document.getElementById('prog').onclick=function(e){var r=this.getBoundingClientRect();t=((e.clientX-r.left)/r.width)*songs[si].dur;paint();};
+
+// ---------- pages
+function go(p){
+  document.querySelectorAll('.page').forEach(function(x){x.classList.toggle('on',x.id==='p-'+p);});
+  var tabOf={players:'music',search:'music',settings:'apps'}[p]||p;
+  document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x.dataset.p===tabOf);});
+  if(p==='music')paint();
+}
+var tt;function toast(m){var e=document.getElementById('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('on');},2200);}
+
+// ---------- players, quick picks, recent, search
+var pins=[
+ {k:'Playlist',n:'Road trip mix',p:0,g:'linear-gradient(135deg,#f6a56a,#7a3b1e)'},
+ {k:'Station',n:'Hot FM',p:1,st:0,g:stations[0][2]},
+ {k:'Song',n:'Night Drive',p:0,si:1,g:songs[1].art},
+ {k:'Station',n:'Fly FM',p:1,st:1,g:stations[1][2]}];
+var recents=[0,1,2];
+var catalog=[
+ {k:'Song',n:songs[0].t,s:songs[0].a,p:0,si:0,g:songs[0].art},{k:'Song',n:songs[1].t,s:songs[1].a,p:0,si:1,g:songs[1].art},{k:'Song',n:songs[2].t,s:songs[2].a,p:0,si:2,g:songs[2].art},
+ {k:'Playlist',n:'Road trip mix',s:'Playlist',p:0,g:'linear-gradient(135deg,#f6a56a,#7a3b1e)'},{k:'Playlist',n:'Morning commute',s:'Playlist',p:0,g:'linear-gradient(135deg,#9be15d,#1d6b4a)'},
+ {k:'Station',n:'Hot FM',s:'Live radio',p:1,st:0,g:stations[0][2]},{k:'Station',n:'Fly FM',s:'Live radio',p:1,st:1,g:stations[1][2]},{k:'Station',n:'Suria FM',s:'Live radio',p:1,st:2,g:stations[2][2]},{k:'Station',n:'Era',s:'Live radio',p:1,st:3,g:stations[3][2]}];
+function renderPlayers(){
+  document.getElementById('playerGrid').innerHTML=players.map(function(p,i){return '<div class="tile'+(i===pl?' sel':'')+'" onclick="openAppView('+i+')"><div class="ic" style="background:'+p[2]+';color:'+(p[2]==='#fff'?'#e11':'#fff')+'">'+p[1]+'</div>'+p[0]+'</div>';}).join('');
+  document.getElementById('pinGrid').innerHTML=pins.map(function(x,i){return '<div class="tile pin" style="padding:0;overflow:hidden;text-align:left" onclick="playItem('+JSON.stringify(x).replace(/"/g,'&quot;')+')" data-i="'+i+'"><div style="height:62px;background:'+x.g+';position:relative"><span style="position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:50%;background:'+players[x.p][2]+';color:'+(players[x.p][2]==='#fff'?'#e11':'#fff')+';font-size:10px;display:flex;align-items:center;justify-content:center">'+players[x.p][1]+'</span></div><div style="padding:8px 10px"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+x.n+'</div><div class="small">'+x.k+'</div></div></div>';}).join('');
+  var held;document.querySelectorAll('.pin').forEach(function(el){
+    el.addEventListener('pointerdown',function(){held=setTimeout(function(){held=null;unpin(+el.dataset.i);el.dataset.skip=1;},700);});
+    ['pointerup','pointerleave'].forEach(function(ev){el.addEventListener(ev,function(){clearTimeout(held);});});
+  });
+  document.getElementById('recentList').innerHTML=recents.map(function(i){var sg=songs[i];return '<div class="card" style="display:flex;gap:12px;align-items:center;padding:10px 14px;margin-bottom:8px"><div class="art" style="width:48px;height:48px;background:'+sg.art+'"></div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+sg.t+'</div><div class="small">'+sg.a+' &middot; '+players[0][0]+'</div></div><div class="circ btn" style="background:var(--acc);color:var(--accfg);width:38px;height:38px" onclick="playItem({k:\'Song\',p:0,si:'+i+'})">&#9654;</div></div>';}).join('');
+}
+var av=0,appItems=[],appSel='';
+var appSkin=[{bg:'#0f0f0f',bgL:'#ffffff',acc:'#ff0033',name:'YouTube Music'},{bg:'#14122b',bgL:'#f1eeff',acc:'#6b52ff',name:'VRadio'},{bg:'#121212',bgL:'#ffffff',acc:'#168a3c',name:'Spotify'}];
+function openAppView(i){av=i;appSel='';renderAppView();document.getElementById('appOv').classList.add('on');}
+function renderAppView(){
+  var k=appSkin[av],ov=document.getElementById('appOv');ov.style.background=document.documentElement.dataset.theme==='light'?k.bgL:k.bg;
+  document.getElementById('ovHead').innerHTML='<span class="circ" style="width:34px;height:34px;background:'+players[av][2]+';color:'+(players[av][2]==='#fff'?'#e11':'#fff')+';font-size:14px;cursor:default">'+players[av][1]+'</span>'+k.name;
+  if(av===1){appItems=stations.map(function(x,i){return {n:x[0],s:'Live radio',g:x[2],p:1,st:i};});}
+  else if(av===0){appItems=[{n:'Recommended for you',h:1}].concat(songs.map(function(x,i){return {n:x.t,s:x.a,g:x.art,p:0,si:i};})).concat([{n:'Your playlists',h:1},{n:'Road trip mix',s:'Playlist',g:'linear-gradient(135deg,#f6a56a,#7a3b1e)',p:0},{n:'Morning commute',s:'Playlist',g:'linear-gradient(135deg,#9be15d,#1d6b4a)',p:0}]);}
+  else{appItems=[{n:'Made for you',h:1},{n:'Daily Mix 1',s:'Playlist',g:'linear-gradient(135deg,#1db954,#0b3d1f)',p:2},{n:'Drive time',s:'Playlist',g:'linear-gradient(135deg,#f2994a,#7a3b00)',p:2},{n:'Chill hits',s:'Playlist',g:'linear-gradient(135deg,#56ccf2,#1b4a7a)',p:2}];}
+  document.getElementById('ovBody').innerHTML=appItems.map(function(x,i){
+    if(x.h)return '<div class="small" style="padding:10px 6px 4px;font-size:13px">'+x.n+'</div>';
+    return '<div class="item'+(x.n===appSel?' cur':'')+'" onclick="appPick('+i+')"><div class="th" style="background:'+x.g+'"></div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+x.n+'</div><div class="small">'+x.s+'</div></div>'+(x.n===appSel?'<span style="color:'+k.acc+';font-size:13px">&#9835; Playing</span>':'')+'</div>';}).join('');
+}
+function appPick(i){var x=appItems[i];appSel=x.n;pl=x.p;if(x.st!==undefined)st=x.st;if(x.si!==undefined)si=x.si;t=0;playing=true;renderAppView();}
+function closeAppView(){document.getElementById('appOv').classList.remove('on');renderPlayers();loadSong();go('music');if(appSel)toast('Now playing '+appSel);}
+function pickPlayer(i){pl=i;renderPlayers();loadSong();toast('Switched to '+players[i][0]+' and pressed Play');playing=true;paint();}
+function playItem(x){
+  if(typeof x==='string')x=JSON.parse(x);
+  pl=x.p;if(x.st!==undefined)st=x.st;if(x.si!==undefined)si=x.si;t=0;playing=true;
+  renderPlayers();loadSong();go('music');toast('Playing '+(x.n||(pl===1?stations[st][0]:songs[si].t))+' in '+players[pl][0]);
+}
+function unpin(i){var n=pins[i].n;pins.splice(i,1);renderPlayers();toast('Unpinned '+n);}
+function pinCurrent(){
+  var x=isRadio()?{k:'Station',n:stations[st][0],p:1,st:st,g:stations[st][2]}:{k:'Song',n:songs[si].t,p:pl,si:si,g:songs[si].art};
+  if(pins.some(function(y){return y.n===x.n&&y.k===x.k;})){toast('Already in Quick picks');return;}
+  pins.push(x);renderPlayers();toast('Pinned '+x.n+' to Quick picks');
+}
+function openSearch(){go('search');document.getElementById('q').value='';renderResults();}
+function renderResults(){
+  var q=document.getElementById('q').value.toLowerCase();
+  var r=catalog.filter(function(c){return !q||(c.n+' '+(c.s||'')).toLowerCase().indexOf(q)>-1;});
+  document.getElementById('results').innerHTML=r.length?r.map(function(c){return '<div class="card" style="display:flex;gap:12px;align-items:center;padding:10px 14px;margin-bottom:8px"><div class="art" style="width:44px;height:44px;background:'+c.g+'"></div><div style="flex:1;min-width:0;cursor:pointer" onclick="playItem('+JSON.stringify(c).replace(/"/g,'&quot;')+')"><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+c.n+'</div><div class="small">'+c.k+' &middot; '+players[c.p][0]+'</div></div><div class="circ btn" style="width:36px;height:36px;font-size:14px" onclick="pinItem('+JSON.stringify(c).replace(/"/g,'&quot;')+')">&#128204;</div></div>';}).join(''):'<div class="small" style="padding:20px;text-align:center">Nothing found</div>';
+}
+function pinItem(c){if(pins.some(function(y){return y.n===c.n&&y.k===c.k;})){toast('Already in Quick picks');return;}pins.push(c);renderPlayers();toast('Pinned '+c.n);}
+// hold the song or station on the player to pin it; a quick tap opens the picker
+(function(){
+  var h,long=false;
+  ['songRow','radioArt'].forEach(function(id){var el=document.getElementById(id);
+    el.onclick=null;el.removeAttribute('onclick');
+    el.addEventListener('pointerdown',function(){long=false;h=setTimeout(function(){long=true;pinCurrent();},700);});
+    ['pointerleave','pointerup'].forEach(function(ev){el.addEventListener(ev,function(){clearTimeout(h);});});
+    el.addEventListener('click',function(){if(!long)go('players');});
+  });
+})();
+
+// ---------- clock + prayer
+var base=12*60+57,off=0,t0=Date.now();
+var zones=[{n:'Sepang',c:'SGR01',p:[['Subuh',5*60+49],['Syuruk',6*60+57,1],['Zohor',13*60+1],['Asar',16*60+22],['Maghrib',18*60+59],['Isyak',20*60+11]]},
+ {n:'Kota Bharu',c:'KTN03',p:[['Subuh',5*60+30],['Syuruk',6*60+36,1],['Zohor',12*60+49],['Asar',16*60+10],['Maghrib',18*60+46],['Isyak',20*60+0]]}];
+var zi=0,prayers=zones[0].p;
+function cycleZone(){
+  zi=(zi+1)%zones.length;prayers=zones[zi].p;
+  document.querySelectorAll('.place').forEach(function(e){e.textContent=zones[zi].n;});
+  document.getElementById('zcode').textContent=zones[zi].c;
+  document.getElementById('bLoc').textContent='Location: '+zones[zi].n;
+  tick();applyTheme();toast('GPS: now in '+zones[zi].n+' ('+zones[zi].c+'). Prayer times and theme follow.');
+}
+function nowMin(){return base+off+(Date.now()-t0)/60000;}
+function f12(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mi=Math.floor(m%60),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+('0'+mi).slice(-2)+' '+ap;}
+function tick(){
+  var m=nowMin();
+  var ni=-1;for(var i=0;i<prayers.length;i++){if(prayers[i][1]>m&&!prayers[i][2]){ni=i;break;}}
+  var next=ni<0?prayers[0]:prayers[ni];var inMin=Math.max(0,Math.round((ni<0?next[1]+1440-m:next[1]-m)));
+  var inTxt=inMin>=60?Math.floor(inMin/60)+' h '+inMin%60+' min':inMin+' min';
+  document.getElementById('nxtName').textContent=next[0]+' '+f12(next[1]);document.getElementById('nxtIn').textContent='In '+inTxt;
+  var cur=-1;for(var j=0;j<prayers.length;j++){if(prayers[j][1]<=m&&!prayers[j][2])cur=j;}
+  document.getElementById('prayerList').innerHTML=prayers.map(function(p,i){
+    var cls=i===cur?'row now':(i===ni?'row next':'row');var pill=i===cur?'<span class="pill">NOW</span>':(i===ni?'<span class="pill" style="background:var(--track);color:var(--txt)">NEXT</span>':'');
+    return '<div class="'+cls+'" style="'+(p[2]?'font-style:italic;color:var(--dim)':'')+'"><span>'+p[0]+pill+'</span><span>'+f12(p[1])+'</span></div>';}).join('');
+  document.getElementById('nc1').textContent=next[0]+' in '+inTxt;
+  var prev=cur>=0?prayers[cur][1]:prayers[prayers.length-1][1]-1440;var tot=(ni<0?next[1]+1440:next[1])-prev;
+  document.getElementById('ncBar').style.width=Math.min(100,Math.max(0,(m-prev)/tot*100))+'%';
+  document.getElementById('nc2').textContent=f12(prev)+' → '+f12(next[1]);
+}
+function simTime(d){off+=d;tick();applyTheme();}
+
+// ---------- drive
+var driving=false,speed=0,km=0,secs=0,lim=110,alertOn=true;
+function simDrive(){driving=!driving;document.getElementById('bDrive').classList.toggle('on',driving);document.getElementById('bDrive').textContent=driving?'Stop driving':'Simulate driving';if(!driving){speed=0;}renderSpeed();}
+function renderSpeed(){
+  var e=document.getElementById('spd');e.innerHTML=Math.round(speed)+'<small>km/h</small>';e.classList.toggle('over',alertOn&&speed>lim);
+  document.getElementById('tripLine').textContent=km.toFixed(1)+' km · '+Math.floor(secs/60)+' min';
+}
+function limit(d){lim=Math.max(60,Math.min(160,lim+d));document.getElementById('lim').textContent=lim;document.getElementById('alertLine').textContent='Alert above '+lim+' km/h';}
+function toggleAlert(){alertOn=!alertOn;document.getElementById('swAlert').classList.toggle('on',alertOn);}
+
+// ---------- weather
+(function(){
+  var ic=['&#127782;','&#127782;','&#127783;','&#9925;','&#127782;'],hs='';
+  var tmp=[30,29,27,26,26,27,26,26,25,25,25,24],rain=[35,68,92,99,98,96,95,93,85,79,73,66];
+  for(var i=0;i<12;i++)hs+='<div>'+f12((13+i)*60).replace(':00','')+'<br>'+ic[i%5]+'<br><b>'+tmp[i]+'&deg;</b><br><span style="color:var(--blue)">'+rain[i]+'%</span></div>';
+  document.getElementById('hours').innerHTML=hs;
+  var d=[['Mon','&#127783;',31,24,80],['Tue','&#127782;',31,24,70],['Wed','&#9925;',32,25,40],['Thu','&#127783;',30,24,90],['Fri','&#127782;',31,24,60],['Sat','&#9728;',33,25,20],['Sun','&#9925;',32,25,30]];
+  document.getElementById('days').innerHTML=d.map(function(x){return '<div class="row"><span style="width:44px">'+x[0]+'</span><span>'+x[1]+'</span><span class="small" style="color:var(--blue)">'+x[4]+'%</span><span>'+x[2]+'&deg; <span class="small">'+x[3]+'&deg;</span></span></div>';}).join('');
+})();
+
+// ---------- apps
+var apps=[['Maps','&#128205;','map'],['Android Auto','&#128663;','aa'],['YouTube Music','&#9654;'],['Spotify','&#9835;'],['VRadio','&#128251;'],['Waze','&#128663;'],['Phone','&#128222;'],['Messages','&#128172;'],['Camera','&#128247;'],['Files','&#128193;'],['Chrome','&#127760;'],['Settings','&#9881;','settings']];
+function renderApps(){
+  var q=document.getElementById('srch').value.toLowerCase();
+  document.getElementById('appGrid').innerHTML=apps.filter(function(a){return a[0].toLowerCase().indexOf(q)>-1;}).map(function(a){
+    return '<div class="tile" onclick="openApp(\''+a[0]+'\',\''+(a[2]||'')+'\')"><div class="ic">'+a[1]+'</div>'+a[0]+'</div>';}).join('');
+}
+function openApp(n,k){if(k==='settings'){go('settings');return;}toast(n+' opens on the map side, panel stays visible (mock)');}
+
+// ---------- theme
+var themeMode='auto';
+function effTheme(){
+  if(themeMode!=='auto')return themeMode;
+  var m=nowMin()%1440;m=(m+1440)%1440;
+  return (m>=prayers[1][1] && m<prayers[4][1])?'light':'dark';   // from Syuruk (sunrise) to Maghrib at the car's current place
+}
+function applyTheme(){
+  var th=effTheme(),root=document.documentElement;
+  if(root.dataset.theme!==th){root.dataset.theme=th;if(document.getElementById('appOv').classList.contains('on'))renderAppView();}
+  document.querySelectorAll('[data-th]').forEach(function(c){c.classList.toggle('on',c.dataset.th===themeMode);});
+  document.getElementById('bTheme').textContent='Theme: '+themeMode[0].toUpperCase()+themeMode.slice(1)+(themeMode==='auto'?' ('+th+')':'');
+  document.getElementById('themeSub').textContent=themeMode==='auto'?'Auto, by GPS: light from Syuruk '+f12(prayers[1][1])+' to Maghrib '+f12(prayers[4][1])+' in '+zones[zi].n:(themeMode==='light'?'Always light':'Always dark');
+}
+function setTheme(m){themeMode=m;applyTheme();toast('Theme: '+m);}
+function cycleTheme(){setTheme({auto:'dark',dark:'light',light:'auto'}[themeMode]);}
+
+// ---------- loops
+renderPlayers();renderApps();applyTheme();loadSong();tick();renderSpeed();
+setInterval(function(){
+  if(playing&&!isRadio()){t+=1;if(t>=songs[si].dur){skip(1);}paint();}
+  if(driving){speed=Math.max(0,Math.min(150,speed+(Math.random()*16-6)*(speed<60?2:1)));km+=speed/3600;secs+=1;if(speed>lim&&alertOn&&Math.random()<.05)toast('Speed alert: over '+lim+' km/h');}
+  renderSpeed();tick();applyTheme();
+},1000);
+</script>
+</body></html>
