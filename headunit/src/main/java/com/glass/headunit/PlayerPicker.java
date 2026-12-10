@@ -36,7 +36,7 @@ final class PlayerPicker extends LinearLayout {
     private final Runnable onClose;
     private final boolean dark;
     private final LinearLayout cards, moreCards, content;
-    private final Button moreToggle, openBtn;
+    private final Button moreToggle;
     private String selectedPkg, selectedLabel = "";
     private boolean moreOpen;
     private boolean searchOpen;   // the search field is showing in place of the lists
@@ -58,7 +58,7 @@ final class PlayerPicker extends LinearLayout {
         head.setOrientation(HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(new IconView(ctx, Icon.BACK, "Back", dark, 44, IconView.Style.NORMAL, () -> { if (!handleBack()) onClose.run(); }));
-        TextView title = label("Players", 20, true, PanelStyle.fg(dark));
+        TextView title = label("Choose music", 20, true, PanelStyle.fg(dark));
         LayoutParams tp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         tp.leftMargin = Glass.dp(ctx, 12);
         head.addView(title, tp);
@@ -87,11 +87,11 @@ final class PlayerPicker extends LinearLayout {
         ml.topMargin = Glass.dp(ctx, 8);
         addView(moreBox, ml);
 
-        // the real app, for choosing a playlist or album in its own screens (works for any player, even ones that keep their library closed)
-        openBtn = Glass.textButton(ctx, "", dark, this::openApp);
-        LayoutParams ol = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        ol.topMargin = Glass.dp(ctx, 10);
-        addView(openBtn, ol);
+        // a tile opens the real app, for choosing a playlist or album in its own screens (works for any player, even ones that keep their library closed)
+        TextView hint = label("Tap an app to open it, choose what to play, then press back.", 13, false, PanelStyle.dim(dark));
+        LayoutParams hl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        hl.topMargin = Glass.dp(ctx, 10);
+        addView(hint, hl);
 
         content = new LinearLayout(ctx);
         content.setOrientation(VERTICAL);
@@ -142,8 +142,6 @@ final class PlayerPicker extends LinearLayout {
         moreCards.setVisibility(moreOpen ? VISIBLE : GONE);
         ((View) moreCards.getParent()).setVisibility(moreOpen ? VISIBLE : GONE);
         moreToggle.setText(moreOpen ? "Fewer apps" : "More apps (" + split.more.size() + ")");
-        openBtn.setText(selectedPkg == null ? "" : "Open " + selectedLabel + " to choose music");
-        openBtn.setVisibility(selectedPkg == null ? GONE : VISIBLE);
         ((View) moreToggle.getParent()).setVisibility(split.more.isEmpty() ? GONE : VISIBLE);
     }
 
@@ -172,14 +170,14 @@ final class PlayerPicker extends LinearLayout {
         return c;
     }
 
-    /** Tapping a card starts that player and keeps the list open, so searching in it is the next tap. */
+    /**
+     * Tapping a card opens that player's own app. It also becomes the player that Search plays in, so the next song
+     * searched for goes there.
+     */
     private void selectPlayer(String pkg, String name) {
-        boolean changed = !pkg.equals(selectedPkg);
         selectedPkg = pkg;
         selectedLabel = name;
-        if (changed || follower == null || follower.controller() == null || !pkg.equals(follower.controller().getPackageName())) switcher.switchTo(pkg);
-        refreshPlayers();
-        showMain();
+        openApp();
     }
 
     /**
