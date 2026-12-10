@@ -530,6 +530,7 @@ public class PanelActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        if (!demo) PanelFront.set(true);   // the floating bubbles stay off the panel itself
         SplitHelperService.panelBounds = getWindowManager().getCurrentWindowMetrics().getBounds();   // the helper checks it meets the divider
         ReturnButton.hide(this);   // the panel is back in front: the floating way back is no longer needed
         getSharedPreferences("pins", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(pinsChanged);
@@ -619,6 +620,7 @@ public class PanelActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        if (!demo) { PanelFront.set(false); BubbleService.apply(this); }   // the bubbles come back over other apps
         SplitHelperService.panelBounds = null;
         handler.removeCallbacks(tick);
         handler.removeCallbacks(demoStep);

@@ -43,6 +43,7 @@ public class BubbleService extends Service {
     private boolean listening;
     private String shownPkg;                  // the app whose icon the media bubble shows, or null for the music note
     private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable panelFrontChanged = () -> uiHandler.post(this::sync);   // the panel came to the front or went away
     private PlayerPicker picker;
     private Boolean drawnDark;   // the colours the bubbles were drawn in
     private final Runnable themeCheck = () -> { if (ThemeRedraw.needed(drawnDark, isDark())) sync(); else uiHandler.postDelayed(this.themeCheck, 60_000); };
@@ -65,6 +66,7 @@ public class BubbleService extends Service {
     public void onCreate() {
         super.onCreate();
         getSharedPreferences("pins", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(pinsChanged);
+        PanelFront.addListener(panelFrontChanged);
     }
 
     @Override
@@ -104,20 +106,21 @@ public class BubbleService extends Service {
         uiHandler.removeCallbacks(themeCheck);
         uiHandler.postDelayed(themeCheck, 60_000);   // the Sun theme can switch while the panel isn't in front
 
-        if (s.bubble() && mediaBubble == null) {
+        boolean showOverlay = BubblePolicy.showMediaAndApps(PanelFront.visible());   // hidden while the panel itself is in front
+        if (s.bubble() && showOverlay && mediaBubble == null) {
             mediaBubble = new BubbleFace(this, dark, size(), Icon.PLAYER);
             mediaParams = params();
             attach(mediaBubble, mediaParams, this::onMediaTap, this::openPicker);
-        } else if (!s.bubble() && mediaBubble != null) {
+        } else if ((!s.bubble() || !showOverlay) && mediaBubble != null) {
             closePicker();
             remove(mediaBubble);
             mediaBubble = null;
         }
-        if (s.appsBubble() && appsBubble == null) {
+        if (s.appsBubble() && showOverlay && appsBubble == null) {
             appsBubble = new BubbleFace(this, dark, size(), Icon.APPS);
             appsParams = params();
             attach(appsBubble, appsParams, this::openApps, null);
-        } else if (!s.appsBubble() && appsBubble != null) {
+        } else if ((!s.appsBubble() || !showOverlay) && appsBubble != null) {
             closeApps();
             remove(appsBubble);
             appsBubble = null;
@@ -332,6 +335,7 @@ public class BubbleService extends Service {
     @Override
     public void onDestroy() {
         uiHandler.removeCallbacksAndMessages(null);
+        PanelFront.removeListener(panelFrontChanged);
         getSharedPreferences("pins", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(pinsChanged);
         if (msm != null) { try { msm.removeOnActiveSessionsChangedListener(sessionsListener); } catch (Exception ignored) { } }
         for (MediaController c : watched) c.unregisterCallback(sessionCallback);
