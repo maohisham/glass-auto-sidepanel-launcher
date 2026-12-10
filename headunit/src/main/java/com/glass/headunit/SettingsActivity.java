@@ -132,7 +132,13 @@ public class SettingsActivity extends Activity {
         body.removeAllViews();
         String key = SettingsGroups.KEYS[group];
         if (wide) body.addView(w.heading(SettingsGroups.name(key)));
-        body.addView(pages.build(key));
+        // the page's rows sit on one card, as in the other screens
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(w.dp(wide ? 20 : 12), w.dp(8), w.dp(wide ? 20 : 12), w.dp(8));
+        Cards.apply(card, darkTheme);
+        card.addView(pages.build(key));
+        body.addView(card);
         scroll.post(() -> scroll.scrollTo(0, y));
     }
 

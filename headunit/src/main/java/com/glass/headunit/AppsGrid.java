@@ -65,7 +65,7 @@ final class AppsGrid extends LinearLayout {
         this.dark = dark;
         this.onClose = onClose;
         setOrientation(VERTICAL);
-        setBackground(new GlassBackground(dark));
+        setBackground(new android.graphics.drawable.ColorDrawable(Palette.bg(dark)));
         int pad = Glass.dp(ctx, 16);
         setPadding(pad, pad, pad, pad);
         setClickable(true); // swallow touches so the panel below is not pressed through it
@@ -91,7 +91,7 @@ final class AppsGrid extends LinearLayout {
         q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         q.setTextColor(PanelStyle.fg(dark));
         q.setHintTextColor(PanelStyle.dim(dark));
-        q.setBackground(Glass.button(ctx, dark, false, false, 16));
+        q.setBackground(Cards.card(ctx, dark));
         int qp = Glass.dp(ctx, 14);
         q.setPadding(qp, qp, qp, qp);
         LayoutParams ql = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);

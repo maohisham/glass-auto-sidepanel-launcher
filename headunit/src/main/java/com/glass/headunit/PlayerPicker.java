@@ -49,7 +49,7 @@ final class PlayerPicker extends LinearLayout {
         this.onClose = onClose;
         this.dark = dark;
         setOrientation(VERTICAL);
-        setBackground(new GlassBackground(dark));
+        setBackground(new android.graphics.drawable.ColorDrawable(Palette.bg(dark)));
         int pad = Glass.dp(ctx, 16);
         setPadding(pad, pad, pad, pad);
         setClickable(true); // swallow touches so the panel below is not pressed through it
@@ -152,7 +152,7 @@ final class PlayerPicker extends LinearLayout {
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         int pad = Glass.dp(ctx, 10);
         c.setPadding(pad, pad, pad, pad);
-        c.setBackground(Glass.button(ctx, dark, false, selected, 16));
+        c.setBackground(selected ? Glass.button(ctx, dark, false, true, 16) : Cards.card(ctx, dark));
         c.setClickable(true);
         c.setContentDescription(name);
         c.setOnClickListener(v -> selectPlayer(pkg, name));
@@ -234,7 +234,7 @@ final class PlayerPicker extends LinearLayout {
         int pad = Glass.dp(ctx, 16);
         r.setPadding(pad, pad, pad, pad);
         r.setMinimumHeight(Glass.dp(ctx, 112));
-        r.setBackground(Glass.button(ctx, dark, false, false, 16));
+        r.setBackground(Cards.card(ctx, dark));
         r.setClickable(true);
         r.setOnClickListener(v -> onClick.run());
         LayoutParams ip = new LayoutParams(Glass.dp(ctx, 48), Glass.dp(ctx, 48));
@@ -270,7 +270,7 @@ final class PlayerPicker extends LinearLayout {
         t.setOrientation(VERTICAL);
         int pad = Glass.dp(ctx, 8);
         t.setPadding(pad, pad, pad, pad);
-        t.setBackground(Glass.button(ctx, dark, false, false, 14));
+        t.setBackground(Cards.card(ctx, dark));
         t.setClickable(true);
         t.setAlpha(ok ? 1f : 0.4f);
         android.widget.FrameLayout art = new android.widget.FrameLayout(ctx);
@@ -340,7 +340,7 @@ final class PlayerPicker extends LinearLayout {
         q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         q.setTextColor(PanelStyle.fg(dark));
         q.setHintTextColor(PanelStyle.dim(dark));
-        q.setBackground(Glass.button(ctx, dark, false, false, 16));
+        q.setBackground(Cards.card(ctx, dark));
         int pad = Glass.dp(ctx, 14);
         q.setPadding(pad, pad, pad, pad);
         row.addView(q, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
@@ -400,7 +400,7 @@ final class PlayerPicker extends LinearLayout {
         r.setGravity(Gravity.CENTER_VERTICAL);
         int pad = Glass.dp(ctx, 12);
         r.setPadding(pad, pad, pad, pad);
-        r.setBackground(Glass.button(ctx, dark, false, false, 14));
+        r.setBackground(Cards.card(ctx, dark));
         r.setClickable(true);
         r.setOnClickListener(v -> onClick.run());
         if (iconPkg != null) {

@@ -15,12 +15,14 @@ It's built for Malaysian roads and runs on Android 12 or newer. In daily use on 
 
 ## Features
 
+> The screenshots below show the panel before the Android Auto-style redesign and will be replaced.
+
 ### Music
 
 - **Now playing:** the song and its cover from whatever player is running (YouTube Music, Spotify, VRadio and others), with **synced lyrics** that scroll along.
   - Swipe the song to skip.
   - Shuffle and repeat are remembered for each player.
-- **Switching players:** the player picker starts with your **Quick picks**: playlists and radio stations you pinned.
+- **Switching players:** tap the small app chip on the player card to open that player's own app, choose what to play there, and press Back. Tap the song to open **Choose music**, which starts with your **Quick picks**: playlists and radio stations you pinned.
   - To pin something, hold the song for a second, or share a YouTube Music or Spotify playlist to Glass Panel.
   - **Recent** and **Search** sit underneath the Quick picks.
 - **Auto-play:** starts the last player when the car starts.
@@ -32,7 +34,7 @@ It's built for Malaysian roads and runs on Android 12 or newer. In daily use on 
 ### Prayer times
 
 - **Times for where you are:** they follow the car, by JAKIM zone, with a countdown to the next prayer.
-- **When nothing is playing:** the panel shows the day's prayer table, and its colours follow the time of day.
+- **When nothing is playing:** the panel shows the day's prayer table.
 
 <p align="center">
   <img src="docs/screenshots/prayer.png" alt="The prayer table shown when nothing is playing" width="640">
@@ -58,9 +60,10 @@ It's built for Malaysian roads and runs on Android 12 or newer. In daily use on 
 
 ### Made for the car
 
-- **Big controls:** big buttons and text, in a light, dark or **Sun** theme. Sun is dark from Maghrib to Syuruk.
+- **Android Auto style:** soft cards, a bottom bar with Music, Drive, Prayer, Weather and Apps, and an accent colour taken from the cover. Map, Android Auto and Settings are tiles in the Apps tab.
+- **Light or dark:** big buttons and text, in a Light, Dark or **Auto** theme. Auto is light from Syuruk to Maghrib and dark after, by the prayer times where the car is. The speed is large and turns red over your speed-alert limit.
 - **Settings you can use while driving:** groups on a rail, with large switches and − / + buttons.
-- **Floating bubbles:** optional, for media and apps, on top of any app.
+- **Floating bubbles:** optional, for media and apps, on top of other apps (they stay out of the way while the panel is in front).
 - **Split-screen by itself:** with the window helper on, the screen splits into the map and the panel at start-up.
 
 <p align="center">
