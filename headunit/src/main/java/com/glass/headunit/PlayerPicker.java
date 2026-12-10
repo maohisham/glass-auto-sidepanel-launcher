@@ -177,6 +177,13 @@ final class PlayerPicker extends LinearLayout {
     private void selectPlayer(String pkg, String name) {
         selectedPkg = pkg;
         selectedLabel = name;
+        if (ctx.getPackageManager().getLaunchIntentForPackage(pkg) == null) {
+            // a player with no screen of its own to open: start it the way tapping its tile always did
+            switcher.switchTo(pkg);
+            refreshPlayers();
+            showMain();
+            return;
+        }
         openApp();
     }
 

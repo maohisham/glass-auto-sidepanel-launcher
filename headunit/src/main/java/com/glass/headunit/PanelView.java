@@ -56,6 +56,7 @@ final class PanelView extends LinearLayout {
     private LinearLayout headerBlock, topRow, stripBox, banners, nowBox, songRow, mediaRow, progRow, barBox, lyricList, idleBox;
     private CoverView coverView, radioCover;
     private LinearLayout radioBox, radioArea;
+    private ScrollView radioScroll;
     private String skyShown = "";
     private TextView radioTitle, radioInfo, radioPlayer;
     private MaxHeightScrollView headerScroll;
@@ -134,16 +135,25 @@ final class PanelView extends LinearLayout {
         }
     }
 
+    /** The live dot pulses only while the radio view shows, and always on the dot that exists now (a rebuild makes a new one). */
+    private void updatePulse(boolean on) {
+        if (!on || liveDot == null || getWindowToken() == null) {
+            if (livePulse != null) { livePulse.cancel(); livePulse = null; }
+            return;
+        }
+        if (livePulse != null && livePulse.getTarget() == liveDot) return;
+        if (livePulse != null) livePulse.cancel();
+        livePulse = android.animation.ObjectAnimator.ofFloat(liveDot, "alpha", 1f, 0.25f);
+        livePulse.setDuration(700);
+        livePulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        livePulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        livePulse.start();
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (liveDot != null) {
-            livePulse = android.animation.ObjectAnimator.ofFloat(liveDot, "alpha", 1f, 0.25f);
-            livePulse.setDuration(700);
-            livePulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-            livePulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            livePulse.start();
-        }
+        updatePulse(now != null && now.pkg != null && ControlsPolicy.isRadio(now.pkg));
     }
 
     @Override
@@ -260,7 +270,7 @@ final class PanelView extends LinearLayout {
         chipPkg = pkg;
         boolean installed = false;
         if (pkg != null) {
-            try { installed = getContext().getPackageManager().getApplicationInfo(pkg, 0).enabled; } catch (Exception ignored) { }
+            try { installed = getContext().getPackageManager().getLaunchIntentForPackage(pkg) != null; } catch (Exception ignored) { }
         }
         String text = AppChip.label(pkg == null ? null : Proxy.label(getContext(), pkg), installed);
         appChip.setText(text);
@@ -344,7 +354,7 @@ final class PanelView extends LinearLayout {
     private LinearLayout chipRow;
     private String chipPkg;
     private java.util.function.Consumer<String> onOpenPlayerApp;
-    private long holdFiredAt;   // when a hold last pinned the song, so the lift of that finger is not also a tap
+    private final GestureGate gate = new GestureGate();   // a swipe that skipped, or a hold that pinned, is not also a tap
 
     private void build() {
         removeAllViews();
@@ -364,7 +374,7 @@ final class PanelView extends LinearLayout {
         headerScroll = new MaxHeightScrollView(getContext());
         headerScroll.setVerticalScrollBarEnabled(false);
         headerScroll.addView(headerBlock);
-        headerScroll.setMaxHeightPx(PanelStyle.headerMaxPx(getHeight()));
+        headerScroll.setMaxHeightPx(HeaderCap.maxPx(getHeight(), dp(210)));
         addView(headerScroll, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         // top row: the three round shortcuts (the driving score chip joins them on the right)
@@ -382,7 +392,6 @@ final class PanelView extends LinearLayout {
         builtFit = fit;
         java.util.List<View> buttons = new java.util.ArrayList<>();
         for (View b : buttons) topRow.addView(b, gapped(topRow.getChildCount() == 0 ? 0 : gap));
-        topRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
         LinearLayout scoreRow = topRow;
         if (scoreOwnRow) {
             topRow.setPadding(0, 0, 0, dp(6));
@@ -401,6 +410,7 @@ final class PanelView extends LinearLayout {
             LayoutParams sp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
             sp.rightMargin = dp(6);
             scoreRow.addView(speedChip, sp);
+            if (scoreRow == topRow) topRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));   // speed on the left, Score on the right
             scoreChip = text(16, true, dim);
             scoreChip.setGravity(Gravity.CENTER);
             scoreChip.setPadding(dp(16), dp(10), dp(16), dp(10));
@@ -410,6 +420,7 @@ final class PanelView extends LinearLayout {
             scoreChip.setOnClickListener(v -> { if (onDrive != null) onDrive.run(); });
             scoreRow.addView(scoreChip);
         }
+        if (scoreRow != topRow || !scoreEnabled) topRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
         topRow.setVisibility(topRow.getChildCount() <= 1 ? GONE : VISIBLE);
         headerBlock.addView(topRow);
         if (scoreRow != topRow && scoreRow.getChildCount() > 0) headerBlock.addView(scoreRow);
@@ -522,7 +533,7 @@ final class PanelView extends LinearLayout {
         songRow.addView(words, wl);
         songRow.setClickable(true);
         songRow.setContentDescription("Choose music");
-        songRow.setOnClickListener(v -> { if (SystemClock.elapsedRealtime() - holdFiredAt > 1500 && onPlayer != null) onPlayer.run(); });
+        songRow.setOnClickListener(v -> { if (gate.tapAllowed() && onPlayer != null) onPlayer.run(); });
         chipRow = new LinearLayout(getContext());
         chipRow.setGravity(Gravity.END);
         appChip = text(13, true, fg);
@@ -602,7 +613,7 @@ final class PanelView extends LinearLayout {
         radioBox.setPadding(0, dp(8), 0, dp(8));
         radioBox.setClickable(true);
         radioBox.setContentDescription("Choose music");
-        radioBox.setOnClickListener(v -> { if (onPlayer != null) onPlayer.run(); });
+        radioBox.setOnClickListener(v -> { if (gate.tapAllowed() && onPlayer != null) onPlayer.run(); });
         radioCover = new CoverView(getContext(), dark, compact ? (scoreOwnRow ? 96 : 120) : 148);   // smaller when the Score chip takes a row
         radioBox.addView(radioCover);
         LinearLayout radioWords = new LinearLayout(getContext());
@@ -651,7 +662,12 @@ final class PanelView extends LinearLayout {
         stl.topMargin = dp(12);
         radioArea.addView(stationScroll, stl);
         stationsKey = null;
-        addView(radioArea, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        // a short panel scrolls the picture, controls and chips instead of clipping them; a tall one centres them
+        radioScroll = new ScrollView(getContext());
+        radioScroll.setVerticalScrollBarEnabled(false);
+        radioScroll.setFillViewport(true);
+        radioScroll.addView(radioArea, new android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT));
+        addView(radioScroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
 
         // nothing playing: the prayer table fills the space
         idleBox = new LinearLayout(getContext());
@@ -675,6 +691,7 @@ final class PanelView extends LinearLayout {
 
         bindTop();
         bindBanners();
+        bindAppChip();
         bindNow();
         bindLyricsArea();
         bindScore();
@@ -731,7 +748,7 @@ final class PanelView extends LinearLayout {
      * coordinates; 0 before layout or for a radio station, whose buttons sit inside that area.
      */
     int lyricsTop() {
-        if (radioArea != null && radioArea.getVisibility() == VISIBLE) return 0;
+        if (radioScroll != null && radioScroll.getVisibility() == VISIBLE) return 0;
         for (View v : new View[]{scroll, bigText, idleBox == null ? null : idleScroll()}) if (v != null && v.getVisibility() == VISIBLE && v.getHeight() > 0) return v.getTop();
         return 0;
     }
@@ -839,7 +856,7 @@ final class PanelView extends LinearLayout {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (headerScroll != null) headerScroll.setMaxHeightPx(PanelStyle.headerMaxPx(h));
+        if (headerScroll != null) headerScroll.setMaxHeightPx(HeaderCap.maxPx(h, dp(210)));
     }
 
     boolean mapsInstalled() {
@@ -967,6 +984,7 @@ final class PanelView extends LinearLayout {
      */
     @Override
     public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) gate.onDown();
         watchHold(e);
         if (swipeEnabled && controls != null && now.pkg != null) {
             switch (e.getActionMasked()) {
@@ -981,8 +999,8 @@ final class PanelView extends LinearLayout {
                     if (swipeTracking) {
                         int r = SwipeRule.classify(e.getX() - downX, e.getY() - downY, e.getEventTime() - downAt, getResources().getDisplayMetrics().density);
                         if (Math.abs(e.getX() - downX) > 60) Spike.log("swipe: dx " + Math.round(e.getX() - downX) + " dy " + Math.round(e.getY() - downY) + " in " + (e.getEventTime() - downAt) + " ms -> " + (r == SwipeRule.NEXT ? "next" : r == SwipeRule.PREVIOUS ? "previous" : "nothing"));
-                        if (r == SwipeRule.NEXT) controls.next();
-                        else if (r == SwipeRule.PREVIOUS) controls.previous();
+                        if (r == SwipeRule.NEXT) { gate.consume(); controls.next(); }
+                        else if (r == SwipeRule.PREVIOUS) { gate.consume(); controls.previous(); }
                     }
                     swipeTracking = false;
                     break;
@@ -1025,7 +1043,7 @@ final class PanelView extends LinearLayout {
 
     private final Runnable holdFired = () -> {
         swipeTracking = false;   // the finger stayed still: this touch was a hold, not a swipe
-        holdFiredAt = SystemClock.elapsedRealtime();
+        gate.consume();
         Spike.log("pins: the song was held");
         if (controls != null) controls.pinNowPlaying();
     };
@@ -1064,7 +1082,8 @@ final class PanelView extends LinearLayout {
         boolean idle = now.pkg == null;
         updateStrip();
         boolean radio = !idle && ControlsPolicy.isRadio(now.pkg);
-        radioArea.setVisibility(radio ? VISIBLE : GONE);
+        radioScroll.setVisibility(radio ? VISIBLE : GONE);
+        updatePulse(radio);
         if (radio) {
             scroll.setVisibility(GONE);
             bigText.setVisibility(GONE);
