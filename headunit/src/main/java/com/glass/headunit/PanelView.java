@@ -269,7 +269,7 @@ final class PanelView extends LinearLayout {
         int pad = dp(mode == PanelMode.COMPACT ? 12 : 20);
         setPadding(pad, pad, pad, pad);
         skyShown = "";
-        setBackground(new GlassBackground(dark));
+        setBackground(new android.graphics.drawable.ColorDrawable(Palette.bg(dark)));
         int fg = PanelStyle.fg(dark), dim = PanelStyle.dim(dark), accent = PanelStyle.accent(dark);
 
         // everything above the lyrics scrolls if the panel is short, so the controls are never clipped
@@ -811,8 +811,32 @@ final class PanelView extends LinearLayout {
         return mapsCached;
     }
 
+    private android.graphics.Bitmap accentCover;   // the cover the accent was last taken from
+
+    /** The accent drawn right now (the cover's colour made readable, or the default green). */
+    int accent() { return PanelStyle.accent(dark); }
+
+    /** Takes the accent from the cover when the cover changes, and recolours what is already drawn. */
+    private void updateAccent(android.graphics.Bitmap cover) {
+        if (cover == accentCover) return;
+        accentCover = cover;
+        int dominant = 0;
+        if (cover != null && !cover.isRecycled()) {
+            android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(cover, 32, 32, true);
+            int[] px = new int[32 * 32];
+            small.getPixels(px, 0, 32, 0, 0, 32, 32);
+            dominant = Accent.dominant(px);
+        }
+        PanelStyle.setCoverAccent(dominant);
+        int a = accent();
+        for (TextView t : new TextView[]{prayerText, masjidChip, breakRow, radioPlayer}) if (t != null) t.setTextColor(a);
+        for (IconView v : new IconView[]{mainBtn, shuffleBtn, repeatBtn, prevBtn, nextBtn}) if (v != null) v.refresh();
+        if (mediaBar != null) mediaBar.invalidate();
+    }
+
     private void bindNow() {
         boolean idle = now.pkg == null;
+        updateAccent(idle ? null : now.cover);
         coverView.setCover(now.cover);
         coverView.setVisibility(idle ? GONE : VISIBLE);
         mainBtn.setIcon(now.playing ? Icon.PAUSE : Icon.PLAY);
@@ -1036,9 +1060,9 @@ final class PanelView extends LinearLayout {
             java.util.Calendar c = java.util.Calendar.getInstance();
             name = PrayerSky.skyName(prayer.currentName, prayer.syuruk, c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE));
         }
-        if (name.equals(skyShown)) return;
-        skyShown = name;
-        setBackground(new GlassBackground(dark, name.isEmpty() ? null : PrayerSky.colors(name, dark)));
+        if (!skyShown.isEmpty()) return;
+        skyShown = "flat";   // the panel's background is one flat colour now; the prayer sky is no longer drawn here
+        setBackground(new android.graphics.drawable.ColorDrawable(Palette.bg(dark)));
     }
 
     private void bindIdle() {

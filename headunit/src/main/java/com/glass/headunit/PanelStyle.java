@@ -33,7 +33,16 @@ final class PanelStyle {
     static int bg(boolean dark) { return Palette.bg(dark); }
     static int fg(boolean dark) { return Palette.text(dark); }
     static int dim(boolean dark) { return Palette.dim(dark); }
-    static int accent(boolean dark) { return dark ? ACCENT_DARK : ACCENT_LIGHT; }
+    private static volatile int coverAccent;   // the colour of the cover now playing, or 0 for none
+
+    /** Sets the accent for every screen from the cover now playing (0 for no cover: the default green). */
+    static void setCoverAccent(int dominantArgb) { coverAccent = dominantArgb; }
+
+    /** The accent for a given cover colour, readable on this theme's cards. */
+    static int accent(boolean dark, int dominantArgb) { return Accent.forTheme(dominantArgb, dark); }
+
+    /** The accent every screen draws with right now. */
+    static int accent(boolean dark) { return accent(dark, coverAccent); }
 
     /** The most of the panel's height the controls block may take; the rest is kept for the lyrics. */
     static int headerMaxPx(int heightPx) { return Math.round(heightPx * 0.6f); }

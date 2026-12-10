@@ -28,19 +28,19 @@ final class Glass {
     }
 
     private static Drawable shape(Context c, boolean dark, boolean circle, boolean accent, boolean pressed, float radiusDp) {
-        int top, bottom, edge;
+        int fill, edge;
         if (accent) {
-            top = dark ? (pressed ? 0x7019E3A5 : 0x4D19E3A5) : (pressed ? 0x6608906B : 0x4208906B);
-            bottom = dark ? (pressed ? 0x3A19E3A5 : 0x2419E3A5) : (pressed ? 0x3308906B : 0x1F08906B);
-            edge = dark ? 0x9919E3A5 : 0x8C08906B;
+            int a = PanelStyle.accent(dark) & 0x00FFFFFF;
+            fill = (pressed ? 0x66000000 : 0x47000000) | a;
+            edge = 0x99000000 | a;
         } else {
-            top = dark ? (pressed ? 0x57FFFFFF : 0x33FFFFFF) : (pressed ? 0xF2FFFFFF : 0xC7FFFFFF);
-            bottom = dark ? (pressed ? 0x29FFFFFF : 0x12FFFFFF) : (pressed ? 0xB3FFFFFF : 0x6BFFFFFF);
-            edge = dark ? 0x4DFFFFFF : 0xF2FFFFFF;
+            fill = pressed ? Palette.track(dark) : Palette.raised(dark);
+            edge = 0;
         }
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
         if (circle) g.setShape(GradientDrawable.OVAL); else g.setCornerRadius(dp(c, radiusDp));
-        g.setStroke(Math.max(1, dp(c, 1)), edge);
+        if (edge != 0) g.setStroke(Math.max(1, dp(c, 1)), edge);
         return g;
     }
 

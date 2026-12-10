@@ -49,6 +49,9 @@ final class IconView extends View {
         invalidate();
     }
 
+    /** Draws again in the current style, after the accent colour changed. */
+    void refresh() { setStyle(style); }
+
     void setStyle(Style s) {
         style = s;
         setBackground(Glass.button(getContext(), dark, true, s != Style.NORMAL, 0));
