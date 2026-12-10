@@ -313,7 +313,6 @@ final class PanelView extends LinearLayout {
         return lp;
     }
 
-    private LinearLayout tripLine;
     private TextView arriveText, masjidChip, breakRow;
     private String tripArrive, tripBreak;
     private boolean tripMasjid, tripNavigating;
@@ -334,11 +333,10 @@ final class PanelView extends LinearLayout {
     }
 
     private void bindTrip() {
-        if (tripLine == null) return;
+        if (arriveText == null) return;
         Changed.set(arriveText, tripArrive == null ? "" : tripArrive);
         arriveText.setVisibility(tripArrive == null ? GONE : VISIBLE);
         masjidChip.setVisibility(tripMasjid ? VISIBLE : GONE);
-        tripLine.setVisibility(tripArrive != null || tripMasjid ? VISIBLE : GONE);
         if (tripBreak != null) Changed.set(breakRow, tripBreak);
         breakRow.setVisibility(tripBreak == null ? GONE : VISIBLE);
         if (stripBox != null) updateStrip();
@@ -439,23 +437,20 @@ final class PanelView extends LinearLayout {
         stripBox = new LinearLayout(getContext());
         stripBox.setPadding(dp(4), dp(shortPanel ? 2 : 4), dp(4), dp(shortPanel ? 2 : 4));
         Cards.apply(stripBox, dark);
-        // the weather half: the temperature large, the place (or a rain note) under it, centred
+        // the weather half: the temperature, then the place (or a rain note) on the same line when it fits, else under it
         weatherTemp = text(PanelFit.weatherTempSp(shortPanel), true, fg);
-        weatherTemp.setGravity(Gravity.CENTER);
         weatherPlace = text(PanelFit.placeSp(shortPanel), false, dim);
-        weatherPlace.setGravity(Gravity.CENTER);
         weatherPlace.setMaxLines(2);
         weatherPlace.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout weatherStack = new LinearLayout(getContext());
-        weatherStack.setOrientation(VERTICAL);
-        weatherStack.setGravity(Gravity.CENTER_HORIZONTAL);
-        weatherStack.addView(weatherTemp, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        weatherStack.addView(weatherPlace, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        FlowRow weatherFlow = new FlowRow(getContext(), dp(6), dp(0), true);
+        weatherFlow.addView(weatherTemp, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        weatherFlow.addView(weatherPlace, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         prayerText = text(PanelFit.prayerSp(shortPanel), true, accent);
         // two tappable halves: the prayer (left) opens the table, the weather (right) opens the forecast
-        weatherBox = tapArea("Open the weather", weatherStack, () -> { if (onWeather != null) onWeather.run(); });
+        weatherBox = tapArea("Open the weather", weatherFlow, () -> { if (onWeather != null) onWeather.run(); });
         weatherBox.setGravity(Gravity.CENTER_VERTICAL);
-        // the mosque icon sits at the left of the prayer text
+        // the prayer half: the mosque icon and the prayer, then (while driving) the Find masjid button and when you
+        // arrive, all on one line when they fit, else on the next
         LinearLayout prayerLine = new LinearLayout(getContext());
         prayerLine.setOrientation(HORIZONTAL);
         prayerLine.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
@@ -466,26 +461,20 @@ final class PanelView extends LinearLayout {
         LayoutParams pl = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         pl.leftMargin = dp(8);
         prayerLine.addView(prayerText, pl);
-        prayerBox = tapArea("Open the prayer times", prayerLine, () -> { if (onPrayer != null) onPrayer.run(); });
-        // the trip helper, under the prayer line while driving: when you arrive, and a button to find a masjid
-        tripLine = new LinearLayout(getContext());
-        tripLine.setOrientation(HORIZONTAL);
-        tripLine.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        arriveText = text(15, false, dim);
-        tripLine.addView(arriveText);
-        masjidChip = text(15, true, accent);
+        FlowRow prayerFlow = new FlowRow(getContext(), dp(10), dp(6), false);
+        prayerFlow.addView(prayerLine, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        masjidChip = text(shortPanel ? 14 : 15, true, accent);
         masjidChip.setText("🕌 Find masjid");
-        masjidChip.setPadding(dp(12), dp(6), dp(12), dp(6));
+        masjidChip.setPadding(dp(12), dp(shortPanel ? 4 : 6), dp(12), dp(shortPanel ? 4 : 6));
         masjidChip.setBackground(Glass.button(getContext(), dark, false, false, 16));
         masjidChip.setClickable(true);
         masjidChip.setContentDescription("Find a masjid nearby in the map app");
         masjidChip.setOnClickListener(v -> { if (onSearch != null) onSearch.accept("masjid"); });
-        LayoutParams mc = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        mc.leftMargin = dp(10);
-        tripLine.addView(masjidChip, mc);
-        LayoutParams tl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        tl.topMargin = dp(6);
-        prayerBox.addView(tripLine, tl);
+        prayerFlow.addView(masjidChip, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        arriveText = text(shortPanel ? 14 : 15, false, dim);
+        prayerFlow.addView(arriveText, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        prayerBox = tapArea("Open the prayer times", prayerFlow, () -> { if (onPrayer != null) onPrayer.run(); });
+        prayerBox.setGravity(Gravity.CENTER_VERTICAL);
         stripBox.setOrientation(HORIZONTAL);
         stripBox.addView(prayerBox, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1.25f));
         View divider = new View(getContext());
