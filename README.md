@@ -60,7 +60,7 @@ It's built for Malaysian roads and runs on Android 12 or newer. In daily use on 
 
 ### Made for the car
 
-- **Android Auto style:** soft cards, a bottom bar with Music, Drive, Prayer, Weather and Apps, and an accent colour taken from the cover. Map, Android Auto and Settings are tiles in the Apps tab.
+- **Android Auto style:** soft cards, a bottom bar with Music, Drive, Prayer, Weather and Apps, and an accent colour taken from the cover. Map and Android Auto are the first tiles in the Apps tab, and Settings is the gear button in its header.
 - **Light or dark:** big buttons and text, in a Light, Dark or **Auto** theme. Auto is light from Syuruk to Maghrib and dark after, by the prayer times where the car is. The speed is large and turns red over your speed-alert limit.
 - **Settings you can use while driving:** groups on a rail, with large switches and − / + buttons.
 - **Floating bubbles:** optional, for media and apps, on top of other apps (they stay out of the way while the panel is in front).

@@ -34,10 +34,12 @@ final class AppsGrid extends LinearLayout {
     private final Map<String, Drawable> icons = new HashMap<>();
     private final BaseAdapter adapter;
     private final TextView empty;
-    private java.util.List<Shortcut> front = java.util.Collections.emptyList(), back = java.util.Collections.emptyList();
+    private java.util.List<Shortcut> front = java.util.Collections.emptyList();
+    private IconView settingsBtn;
+    private Runnable onSettings;
     private boolean searching;
 
-    /** One shortcut tile (the map app, Android Auto or Settings). appIcon is null for Settings, which draws its own icon. */
+    /** One shortcut tile: the map app or Android Auto. */
     static final class Shortcut {
         final ShortcutTiles.Id id;
         final String label;
@@ -52,11 +54,16 @@ final class AppsGrid extends LinearLayout {
         }
     }
 
-    /** The tiles before the apps and the tile after them. They hide while the search box has words in it. */
-    void setShortcuts(java.util.List<Shortcut> front, java.util.List<Shortcut> back) {
+    /** The tiles before the apps. They hide while the search box has words in it. */
+    void setShortcuts(java.util.List<Shortcut> front) {
         this.front = front;
-        this.back = back;
         adapter.notifyDataSetChanged();
+    }
+
+    /** Shows the Settings button at the right of the header, and what it does (the grid closes first). */
+    void setOnSettings(Runnable r) {
+        onSettings = r;
+        settingsBtn.setVisibility(r == null ? GONE : VISIBLE);
     }
 
     AppsGrid(Context ctx, boolean dark, Runnable onClose) {
@@ -82,6 +89,9 @@ final class AppsGrid extends LinearLayout {
         LayoutParams tp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         tp.leftMargin = Glass.dp(ctx, 12);
         head.addView(title, tp);
+        settingsBtn = new IconView(ctx, Icon.SETTINGS, "Settings", dark, 44, IconView.Style.NORMAL, () -> { onClose.run(); if (onSettings != null) onSettings.run(); });
+        settingsBtn.setVisibility(GONE);
+        head.addView(settingsBtn);
         addView(head);
 
         final EditText q = new EditText(ctx);
@@ -112,15 +122,12 @@ final class AppsGrid extends LinearLayout {
         grid.setVerticalScrollBarEnabled(false);
         adapter = new BaseAdapter() {
             private int frontCount() { return searching ? 0 : front.size(); }
-            private int backCount() { return searching ? 0 : back.size(); }
-            @Override public int getCount() { return frontCount() + shown.size() + backCount(); }
+            @Override public int getCount() { return frontCount() + shown.size(); }
             @Override public Object getItem(int i) { return i; }
             @Override public long getItemId(int i) { return i; }
             @Override public View getView(int i, View convert, ViewGroup parent) {
                 if (i < frontCount()) return shortcutCell(front.get(i));
-                i -= frontCount();
-                if (i < shown.size()) return cell(shown.get(i));
-                return shortcutCell(back.get(i - shown.size()));
+                return cell(shown.get(i - frontCount()));
             }
         };
         grid.setAdapter(adapter);
@@ -174,13 +181,9 @@ final class AppsGrid extends LinearLayout {
         c.setClickable(true);
         c.setContentDescription(s.label);
         c.setOnClickListener(v -> { onClose.run(); s.action.run(); });
-        if (s.appIcon != null) {
-            android.widget.ImageView icon = new android.widget.ImageView(ctx);
-            icon.setImageDrawable(s.appIcon);
-            c.addView(icon, new LayoutParams(Glass.dp(ctx, 48), Glass.dp(ctx, 48)));
-        } else {
-            c.addView(new IconView(ctx, Icon.SETTINGS, s.label, dark, 48, IconView.Style.NORMAL, null));
-        }
+        android.widget.ImageView icon = new android.widget.ImageView(ctx);
+        icon.setImageDrawable(s.appIcon);
+        c.addView(icon, new LayoutParams(Glass.dp(ctx, 48), Glass.dp(ctx, 48)));
         TextView t = label(s.label, 12, false, PanelStyle.fg(dark));
         t.setGravity(Gravity.CENTER);
         t.setMaxLines(2);

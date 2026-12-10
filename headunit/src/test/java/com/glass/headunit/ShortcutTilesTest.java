@@ -23,5 +23,8 @@ public class ShortcutTilesTest {
     public void neither() { assertTrue(ShortcutTiles.front(false, false).isEmpty()); }
 
     @Test
-    public void settingsIsAlwaysLast() { assertEquals(Arrays.asList(ShortcutTiles.Id.SETTINGS), ShortcutTiles.back()); }
+    public void settingsIsInTheHeaderNotAmongTheTiles() {
+        // the tiles are the map app and Android Auto only; Settings is a button in the Apps header
+        assertEquals(2, ShortcutTiles.Id.values().length);
+    }
 }

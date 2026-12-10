@@ -392,8 +392,8 @@ public class PanelActivity extends Activity {
         Settings s = Settings.of(this);
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         appsGrid = new AppsGrid(this, Themes.dark(this, night), this::hideApps);
-        appsGrid.setShortcuts(frontShortcuts(), java.util.Collections.singletonList(
-                new AppsGrid.Shortcut(ShortcutTiles.Id.SETTINGS, "Settings", null, this::openSettings)));
+        appsGrid.setShortcuts(frontShortcuts());
+        appsGrid.setOnSettings(this::openSettings);
         root.addView(appsGrid, new android.widget.FrameLayout.LayoutParams(-1, -1));
         syncBar();
     }
