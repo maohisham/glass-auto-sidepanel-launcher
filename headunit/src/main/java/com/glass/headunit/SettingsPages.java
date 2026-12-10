@@ -133,12 +133,13 @@ final class SettingsPages {
     // ---- Display ----
 
     private void display(LinearLayout box) {
-        box.addView(w.segments("Theme", new String[]{"Unit", "Light", "Dark", "Sun"}, s.theme(), i -> {
+        box.addView(w.segments("Theme", new String[]{"Unit", "Light", "Dark", "Auto"}, s.theme(), i -> {
             if (i == s.theme()) return;
             s.setTheme(i);
             Spike.log("settings: theme " + i + ", restyling the page");
             a.recreate();
         }));
+        box.addView(w.note("Auto: light from sunrise to Maghrib, dark after, by the prayer times where the car is."));
         box.addView(w.segments("Text size", new String[]{"Small", "Medium", "Large"}, s.textSize(), s::setTextSize));
         box.addView(w.list("Lyrics text size", new String[]{"Same as the panel", "Small", "Medium", "Large", "Extra large"}, s.lyricsSize() + 1, i -> s.setLyricsSize(i - 1)));
         box.addView(w.switchRow("Show the clock and date", null, s.showClock(), s::setShowClock));

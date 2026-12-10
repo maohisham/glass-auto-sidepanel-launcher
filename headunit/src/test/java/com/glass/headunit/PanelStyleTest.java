@@ -99,4 +99,17 @@ public class PanelStyleTest {
         assertFalse(PanelStyle.isDark(1, true, 23 * 60, 420, 1160));
         assertTrue(PanelStyle.isDark(0, true, 12 * 60, 420, 1160));
     }
+
+    // Auto (theme 3) with Syuruk at 6:57 (417) and Maghrib at 18:59 (1139)
+
+    @Test public void autoIsLightAtSyuruk() { assertFalse(PanelStyle.isDark(3, true, 417, 417, 1139)); }
+
+    @Test public void autoIsDarkAtMaghrib() { assertTrue(PanelStyle.isDark(3, false, 1139, 417, 1139)); }
+
+    @Test public void autoIsDarkJustBeforeSyuruk() { assertTrue(PanelStyle.isDark(3, false, 416, 417, 1139)); }
+
+    @Test public void autoFollowsTheUnitWithoutTimes() {
+        assertTrue(PanelStyle.isDark(3, true, 600, -1, -1));
+        assertFalse(PanelStyle.isDark(3, false, 600, -1, -1));
+    }
 }
