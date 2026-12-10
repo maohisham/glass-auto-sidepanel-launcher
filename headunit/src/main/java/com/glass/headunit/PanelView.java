@@ -406,6 +406,10 @@ final class PanelView extends LinearLayout {
         }
         scoreChip = null;
         speedChip = null;
+        // a round Music button beside the Score chip: opens Choose music (the same as tapping the song)
+        IconView musicBtn = onPlayer == null ? null : icon(Icon.PLAYER, "Choose music", shortPanel ? 36 : 44, IconView.Style.NORMAL, () -> { if (onPlayer != null) onPlayer.run(); });
+        LayoutParams mb = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        mb.rightMargin = dp(8);
         if (scoreEnabled) {
             speedChip = text(PanelFit.speedSp(shortPanel), true, fg);
             speedChip.setGravity(Gravity.CENTER);
@@ -422,9 +426,11 @@ final class PanelView extends LinearLayout {
             scoreChip.setClickable(true);
             scoreChip.setContentDescription("Open the driving score");
             scoreChip.setOnClickListener(v -> { if (onDrive != null) onDrive.run(); });
+            if (musicBtn != null) scoreRow.addView(musicBtn, mb);
             scoreRow.addView(scoreChip);
         }
         if (scoreRow != topRow || !scoreEnabled) topRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
+        if (!scoreEnabled && musicBtn != null) topRow.addView(musicBtn, mb);   // no speed and Score: the row still carries the Music button
         topRow.setVisibility(topRow.getChildCount() <= 1 ? GONE : VISIBLE);
         headerBlock.addView(topRow);
         if (scoreRow != topRow && scoreRow.getChildCount() > 0) headerBlock.addView(scoreRow);
