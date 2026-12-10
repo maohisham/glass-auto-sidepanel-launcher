@@ -100,12 +100,12 @@ final class PanelView extends LinearLayout {
     /** The row of stations under the radio picture (pinned first, then recently played): the one playing is filled with the accent. Hidden when none are pinned. */
     private void bindStations() {
         if (stationRow == null) return;
-        String playing = now.title == null ? "" : now.title.trim();
-        if (stations == null || (!stationShown(playing) && !playing.equals(stationsFor))) {
+        String playingTitle = now.title == null ? "" : now.title.trim();
+        if (stations == null || (!stationShown(playingTitle) && !playingTitle.equals(stationsFor))) {
             // first time, pins changed, or a station that is not in the row started playing: pick the row again.
             // Tapping a chip that is already in the row leaves the order as it was, so the chips do not jump around.
             stations = RadioChips.pick(Pins.all(getContext()), History.recent(getContext(), 30), Proxy.VRADIO, 4);
-            stationsFor = playing;   // a station that still has no chip (the row is full) does not pick the row again and again
+            stationsFor = playingTitle;   // a station that still has no chip (the row is full) does not pick the row again and again
         }
         StringBuilder key = new StringBuilder(now.title == null ? "" : now.title).append('|').append(dark).append('|').append(PanelStyle.accent(dark));
         for (Pin p : stations) key.append('|').append(p.name);
