@@ -113,7 +113,6 @@ public class PanelActivity extends Activity {
         boolean dark = Themes.dark(this, night);
         darkApplied = dark;
         panel.setStyle(PanelMode.forWidthDp(c.screenWidthDp), s.textSize(), s.lyricsSize(), dark);
-        panel.setClock(s.showClock(), s.clockMode());
         panel.setSwipeEnabled(s.swipeTrack());
         getWindow().getDecorView().setBackgroundColor(PanelStyle.bg(dark));
         if (bar != null) bar.setStyle(dark, panel.accent(), c.screenWidthDp);

@@ -142,8 +142,6 @@ final class SettingsPages {
         box.addView(w.note("Auto: light from sunrise to Maghrib, dark after, by the prayer times where the car is."));
         box.addView(w.segments("Text size", new String[]{"Small", "Medium", "Large"}, s.textSize(), s::setTextSize));
         box.addView(w.list("Lyrics text size", new String[]{"Same as the panel", "Small", "Medium", "Large", "Extra large"}, s.lyricsSize() + 1, i -> s.setLyricsSize(i - 1)));
-        box.addView(w.switchRow("Show the clock and date", null, s.showClock(), s::setShowClock));
-        box.addView(w.segments("Clock", new String[]{"Unit", "12-hour", "24-hour"}, s.clockMode(), s::setClockMode));
         LinearLayout zone = new LinearLayout(a);
         zone.setOrientation(LinearLayout.VERTICAL);
         zone.setPadding(0, w.dp(10), 0, w.dp(10));

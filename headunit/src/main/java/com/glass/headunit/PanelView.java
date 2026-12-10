@@ -49,15 +49,10 @@ final class PanelView extends LinearLayout {
     private NowPlaying now = NowPlaying.idle();
     private long nowReceivedAt;
 
-    private LinearLayout clockBlock, rightCol, weatherBox, prayerBox;
-    private View stripDivider;
-    private TextView clockText, ampmText, dateText;
-    private boolean clockOn = true;
+    private LinearLayout weatherBox, prayerBox;
     private boolean swipeEnabled = true, swipeTracking, held;
     private float downX, downY;
     private long downAt, heldMs, releasedAt;
-    private int clockMode = ClockText.FOLLOW;
-    private String clockShown = "", dateShown = "";
     private LinearLayout headerBlock, topRow, stripBox, banners, nowBox, songRow, mediaRow, progRow, barBox, lyricList, idleBox;
     private CoverView coverView, radioCover;
     private LinearLayout radioBox, radioArea;
@@ -308,7 +303,7 @@ final class PanelView extends LinearLayout {
         scoreChip = null;
         speedChip = null;
         if (scoreEnabled) {
-            speedChip = text(16, true, fg);
+            speedChip = text(30, true, fg);
             speedChip.setGravity(Gravity.CENTER);
             speedChip.setPadding(dp(4), dp(10), dp(4), dp(10));   // plain text: it is not a button
             speedChip.setContentDescription("Current speed");
@@ -330,7 +325,7 @@ final class PanelView extends LinearLayout {
 
         // prayer strip: tap for the full table
         stripBox = new LinearLayout(getContext());
-        stripBox.setOrientation(clockOn || mode != PanelMode.COMPACT ? HORIZONTAL : VERTICAL);
+        stripBox.setOrientation(mode != PanelMode.COMPACT ? HORIZONTAL : VERTICAL);
         stripBox.setPadding(dp(4), dp(4), dp(4), dp(4));
         stripBox.setBackground(Glass.button(getContext(), dark, false, false, 14));
         weatherText = text(16, false, fg);
@@ -355,7 +350,7 @@ final class PanelView extends LinearLayout {
         // the trip helper, under the prayer line while driving: when you arrive, and a button to find a masjid
         tripLine = new LinearLayout(getContext());
         tripLine.setOrientation(HORIZONTAL);
-        tripLine.setGravity(Gravity.CENTER_VERTICAL | (mode == PanelMode.COMPACT || clockOn ? Gravity.START : Gravity.END));
+        tripLine.setGravity(Gravity.CENTER_VERTICAL | (mode == PanelMode.COMPACT ? Gravity.START : Gravity.END));
         arriveText = text(15, false, dim);
         tripLine.addView(arriveText);
         masjidChip = text(15, true, accent);
@@ -371,46 +366,7 @@ final class PanelView extends LinearLayout {
         LayoutParams tl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         tl.topMargin = dp(6);
         prayerBox.addView(tripLine, tl);
-        clockText = null;
-        ampmText = null;
-        dateText = null;
-        clockShown = "";
-        dateShown = "";
-        if (clockOn) {
-            // clock and date at the left, weather over prayer at the right; the weather and prayer halves stay tappable
-            prayerLine.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-            clockBlock = new LinearLayout(getContext());
-            clockBlock.setOrientation(VERTICAL);
-            clockBlock.setPadding(dp(10), dp(4), dp(6), dp(4));
-            clockText = text(46, true, fg);
-            clockText.setSingleLine();
-            clockText.setIncludeFontPadding(false);
-            ampmText = text(17, true, fg);
-            ampmText.setSingleLine();
-            LinearLayout clockRow = new LinearLayout(getContext());     // digits and AM/PM side by side on one baseline
-            clockRow.setOrientation(HORIZONTAL);
-            clockRow.setContentDescription("Time");
-            clockRow.addView(clockText);
-            LayoutParams ap = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            ap.leftMargin = dp(4);
-            clockRow.addView(ampmText, ap);
-            dateText = text(13, false, dim);
-            dateText.setSingleLine();
-            clockBlock.addView(clockRow);
-            clockBlock.addView(dateText);
-            stripDivider = new View(getContext());
-            stripDivider.setBackgroundColor((PanelStyle.dim(dark) & 0x00FFFFFF) | 0x44000000);
-            rightCol = new LinearLayout(getContext());
-            rightCol.setOrientation(VERTICAL);
-            rightCol.addView(weatherBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-            rightCol.addView(prayerBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-            stripBox.addView(clockBlock, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-            LayoutParams dl = new LayoutParams(dp(1), LayoutParams.MATCH_PARENT);
-            dl.topMargin = dp(6);
-            dl.bottomMargin = dp(6);
-            stripBox.addView(stripDivider, dl);
-            stripBox.addView(rightCol, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        } else if (mode == PanelMode.COMPACT) {
+        if (mode == PanelMode.COMPACT) {
             stripBox.addView(prayerBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
             stripBox.addView(weatherBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         } else {
@@ -421,7 +377,7 @@ final class PanelView extends LinearLayout {
         headerBlock.addView(stripBox);
         // a long drive: a break suggestion, tap to search for an R&R. On a wide strip it sits under the weather, as a
         // chip like Find masjid, so the panel doesn't grow; otherwise it is a slim row of its own under the strip
-        boolean inStrip = !clockOn && mode != PanelMode.COMPACT;
+        boolean inStrip = mode != PanelMode.COMPACT;
         breakRow = text(inStrip ? 15 : 16, true, accent);
         if (inStrip) breakRow.setPadding(dp(12), dp(6), dp(12), dp(6));
         else breakRow.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -594,9 +550,11 @@ final class PanelView extends LinearLayout {
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(SpeedFormat.text(speedKmh, speedFix));
         int numberEnd = sb.length();
         sb.append(" km/h");
-        sb.setSpan(new android.text.style.RelativeSizeSpan(0.68f), numberEnd, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new android.text.style.RelativeSizeSpan(0.45f), numberEnd, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new android.text.style.ForegroundColorSpan(PanelStyle.dim(dark)), numberEnd, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         speedChip.setText(sb);
+        Settings st = Settings.of(getContext());
+        speedChip.setTextColor(SpeedLook.isOver(speedKmh, st.speedAlert() && speedFix, st.speedLimit()) ? SpeedLook.overColor(dark) : PanelStyle.fg(dark));
     }
 
     private void bindScore() {
@@ -615,7 +573,6 @@ final class PanelView extends LinearLayout {
     // ---- binding ----
 
     private void bindTop() {
-        bindClock();
         bindWeather();
         if (prayer == null) Changed.set(prayerText, "");
         else if (prayer.justStarted) Changed.set(prayerText, "● " + prayer.currentName + " time now");
@@ -660,49 +617,12 @@ final class PanelView extends LinearLayout {
         if (!text.contentEquals(weatherText.getText())) weatherText.setText(text);
     }
 
-    /** The clock and date: redrawn only when the minute (or the date) changes. */
-    private void bindClock() {
-        if (clockText == null) return;
-        long now = System.currentTimeMillis();
-        boolean h24 = ClockText.use24(clockMode, android.text.format.DateFormat.is24HourFormat(getContext()));
-        java.util.TimeZone tz = java.util.TimeZone.getDefault();
-        String[] t = ClockText.time(now, h24, tz);
-        String key = t[0] + "|" + t[1];
-        if (!key.equals(clockShown)) {
-            clockShown = key;
-            clockText.setText(t[0]);
-            ampmText.setText(t[1]);
-            ampmText.setVisibility(t[1].isEmpty() ? GONE : VISIBLE);
-        }
-        String date = ClockText.date(now, java.util.Locale.getDefault(), tz);
-        if (!date.equals(dateShown)) { dateShown = date; dateText.setText(date); }
-    }
-
-    /** The top card: with the clock on it is always there (alone while nothing plays); without it, as before. */
+    /** The top card: hidden while nothing plays (the prayer table below has the times), unless the trip helper has something to show. */
     private void updateStrip() {
         boolean idle = now.pkg == null;
         boolean haveRight = prayer != null || weather != null;
-        // nothing playing: the prayer table below has the times, so the strip hides, unless the trip helper has
-        // something to show (it lives in the strip)
         boolean trip = tripArrive != null || tripMasjid || tripBreak != null;
-        boolean showRight = (!idle || trip) && haveRight;
-        if (clockOn) {
-            stripBox.setVisibility(VISIBLE);
-            rightCol.setVisibility(showRight ? VISIBLE : GONE);
-            stripDivider.setVisibility(showRight ? VISIBLE : GONE);
-            weatherBox.setVisibility(weather == null ? GONE : VISIBLE);
-            prayerBox.setVisibility(prayer == null ? GONE : VISIBLE);
-        } else {
-            stripBox.setVisibility(showRight ? VISIBLE : GONE);
-        }
-    }
-
-    /** Shows or hides the clock and picks 12 or 24-hour style; rebuilds the panel only when something changed. */
-    void setClock(boolean on, int mode) {
-        if (on == clockOn && mode == clockMode) return;
-        clockOn = on;
-        clockMode = mode;
-        build();
+        stripBox.setVisibility((!idle || trip) && haveRight ? VISIBLE : GONE);
     }
 
     /** Forget the cached map-app lookup (call when the panel comes back to the front: an app may have been installed). */
