@@ -89,7 +89,10 @@ final class Spike {
                 if (f == null || PENDING.isEmpty()) return;
                 lines = new java.util.ArrayList<>(PENDING);
                 PENDING.clear();
-                if (f.length() > FILE_CAP) all = new java.util.ArrayList<>(LOG);   // start the file again from what is shown
+                // the file plus this batch must stay under the cap, or a writer that fell behind could append a huge batch at once
+                long batch = 0;
+                for (String l : lines) batch += l.length() + 1;
+                if (f.length() + batch > FILE_CAP) all = new java.util.ArrayList<>(LOG);   // start the file again from what is shown
             }
             try {
                 if (all != null) {
