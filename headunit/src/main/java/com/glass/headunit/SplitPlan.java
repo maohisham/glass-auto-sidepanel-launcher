@@ -24,6 +24,15 @@ final class SplitPlan {
      */
     static int firstRoute(boolean swapSides) { return swapSides ? ROUTE_PANEL_FIRST : ROUTE_MAP_FIRST; }
 
+    /**
+     * The route for this unit: a unit that refused the split-screen action gets the panel route, which needs no such
+     * action (the panel opens the map beside itself, and on such a unit the map has landed on the side it should).
+     */
+    static int firstRoute(boolean swapSides, boolean splitRefused) { return splitRefused ? ROUTE_PANEL_FIRST : firstRoute(swapSides); }
+
+    /** True when the panel opens the map beside itself at start, rather than leaving it to the window helper. */
+    static boolean panelOpensMap(boolean splitRefused, boolean swapSides) { return splitRefused || !wantedMapFirst(swapSides); }
+
     /** True when the map should be on the first (left or top) side: the panel is not on the left. */
     static boolean wantedMapFirst(boolean swapSides) { return !swapSides; }
 

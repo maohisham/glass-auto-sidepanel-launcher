@@ -26,6 +26,10 @@ final class Settings {
     String radioStationLogo() { return sp.getString("radioStationLogo", ""); }
     void setRadioStation(String name, String logo) { sp.edit().putString("radioStation", name).putString("radioStationLogo", logo).apply(); }
 
+    /** The unit refused the split-screen action the last time the window helper pressed it. */
+    boolean splitRefused() { return sp.getBoolean("splitRefused", false); }
+    void setSplitRefused(boolean v) { if (v != splitRefused()) sp.edit().putBoolean("splitRefused", v).apply(); }
+
     int theme() {
         // the redesign moves everyone to Auto once; after that the choice is theirs again
         if (ThemeDefault.needsMove(sp.getBoolean("themeMovedToAuto", false))) {

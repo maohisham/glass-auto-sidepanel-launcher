@@ -97,7 +97,7 @@ public class SplitHelperService extends AccessibilityService {
                 Spike.log("helper: split-screen is on with the map on the wrong side; leaving it and laying the screen out again");
                 toggleSplit();
                 handler.postDelayed(() -> {
-                    if (SplitPlan.firstRoute(s.swapSides()) == SplitPlan.ROUTE_MAP_FIRST) toggleLayout(s, true); else panelRoute(s);
+                    if (SplitPlan.firstRoute(s.swapSides(), s.splitRefused()) == SplitPlan.ROUTE_MAP_FIRST) toggleLayout(s, true); else panelRoute(s);
                 }, 1500);
                 return true;
             }
@@ -106,7 +106,7 @@ public class SplitHelperService extends AccessibilityService {
             handler.postDelayed(() -> logLayout("already split"), 3000);
             return true;
         }
-        if (SplitPlan.firstRoute(s.swapSides()) == SplitPlan.ROUTE_MAP_FIRST) {
+        if (SplitPlan.firstRoute(s.swapSides(), s.splitRefused()) == SplitPlan.ROUTE_MAP_FIRST) {
             Spike.log("helper: the map should be on the first side, so starting with the map app and the split-screen action");
             toggleLayout(s, true);
         } else {
@@ -336,6 +336,7 @@ public class SplitHelperService extends AccessibilityService {
     boolean toggleSplit() {
         boolean ok = performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN);
         Spike.log("helper: toggle split-screen -> " + (ok ? "accepted" : "refused"));
+        Settings.of(this).setSplitRefused(!ok);   // a unit that refuses it gets the panel route from now on
         return ok;
     }
 

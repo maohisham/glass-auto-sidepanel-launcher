@@ -200,4 +200,24 @@ public class SplitPlanTest {
         assertEquals(SplitPlan.FALLBACK_OPEN_BESIDE, SplitPlan.fallbackAfterWait(false));
         assertEquals(SplitPlan.FALLBACK_HELPER_LAYOUT, SplitPlan.fallbackAfterWait(true));
     }
+
+    @Test
+    public void aUnitThatRefusedTheSplitActionGetsThePanelRoute() {
+        // the panel opening the map beside itself needs no split-screen action
+        assertEquals(SplitPlan.ROUTE_PANEL_FIRST, SplitPlan.firstRoute(false, true));
+        assertEquals(SplitPlan.ROUTE_PANEL_FIRST, SplitPlan.firstRoute(true, true));
+    }
+
+    @Test
+    public void aUnitThatAcceptsTheSplitActionKeepsTheUsualRoute() {
+        assertEquals(SplitPlan.firstRoute(false), SplitPlan.firstRoute(false, false));
+        assertEquals(SplitPlan.firstRoute(true), SplitPlan.firstRoute(true, false));
+    }
+
+    @Test
+    public void thePanelOpensTheMapItselfOnAUnitThatRefusedTheSplitAction() {
+        assertTrue(SplitPlan.panelOpensMap(true, false));
+        assertFalse(SplitPlan.panelOpensMap(false, false));   // map first on a unit that splits: the helper does it
+        assertTrue(SplitPlan.panelOpensMap(false, true));     // panel first: the panel always opened the map
+    }
 }

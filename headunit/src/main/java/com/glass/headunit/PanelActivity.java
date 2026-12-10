@@ -626,13 +626,14 @@ public class PanelActivity extends Activity {
             return;
         }
         SplitHelperService helper = SplitHelperService.get();
-        if (auto && SplitPlan.panelHandsOff(helper != null, SplitPlan.wantedMapFirst(Settings.of(this).swapSides()), helperAsked, mapReady)) {
+        boolean panelOpens = SplitPlan.panelOpensMap(Settings.of(this).splitRefused(), Settings.of(this).swapSides());
+        if (auto && SplitPlan.panelHandsOff(helper != null, !panelOpens, helperAsked, mapReady)) {
             // opened beside the panel, the map would land on the last side: let the helper start the map first instead
             Spike.log("panel start: the map should be on the first side, so the window helper lays the screen out");
             if (!helper.startLayout()) Spike.log("panel start: the window helper is already laying the screen out");
             return;
         }
-        if (auto && !helperAsked && SplitPlan.wantedMapFirst(Settings.of(this).swapSides())
+        if (auto && !helperAsked && !panelOpens
                 && SplitPlan.waitForHelper(SplitHelperService.enabled(this), helper != null, android.os.SystemClock.elapsedRealtime())) {
             Spike.log("panel start: the window helper is on but not connected yet, so it lays the screen out when it connects");
             handler.postDelayed(this::mapFallback, 25_000);   // in case it never does
