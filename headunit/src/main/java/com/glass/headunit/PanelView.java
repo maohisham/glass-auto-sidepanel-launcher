@@ -59,7 +59,7 @@ final class PanelView extends LinearLayout {
     private String skyShown = "";
     private TextView radioTitle, radioInfo, radioPlayer;
     private MaxHeightScrollView headerScroll;
-    private TextView weatherText, prayerText, title, artist, bigText, header, elapsedText, durationText, idleNote;
+    private TextView weatherTemp, weatherPlace, prayerText, title, artist, bigText, header, elapsedText, durationText, idleNote;
     private IconView shuffleBtn, repeatBtn, prevBtn, mainBtn, nextBtn;
     private BarView mediaBar;
     private PrayerTableView idleTable;
@@ -325,20 +325,28 @@ final class PanelView extends LinearLayout {
 
         // prayer strip: tap for the full table
         stripBox = new LinearLayout(getContext());
-        stripBox.setOrientation(mode != PanelMode.COMPACT ? HORIZONTAL : VERTICAL);
         stripBox.setPadding(dp(4), dp(4), dp(4), dp(4));
-        stripBox.setBackground(Glass.button(getContext(), dark, false, false, 14));
-        weatherText = text(16, false, fg);
-        weatherText.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));   // as wide as its half, so the fit can be measured
-        // its width is set by the layout, not the text: when it changes, decide again whether the place needs its own line
-        weatherText.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) v.post(this::bindWeather); });
+        Cards.apply(stripBox, dark);
+        // the weather half: the temperature large, the place (or a rain note) under it, centred
+        weatherTemp = text(22, true, fg);
+        weatherTemp.setGravity(Gravity.CENTER);
+        weatherPlace = text(12, false, dim);
+        weatherPlace.setGravity(Gravity.CENTER);
+        weatherPlace.setMaxLines(2);
+        weatherPlace.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout weatherStack = new LinearLayout(getContext());
+        weatherStack.setOrientation(VERTICAL);
+        weatherStack.setGravity(Gravity.CENTER_HORIZONTAL);
+        weatherStack.addView(weatherTemp, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        weatherStack.addView(weatherPlace, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         prayerText = text(16, true, accent);
-        // two tappable halves: the weather opens the forecast, the prayer opens the table
-        weatherBox = tapArea("Open the weather", weatherText, () -> { if (onWeather != null) onWeather.run(); });
+        // two tappable halves: the prayer (left) opens the table, the weather (right) opens the forecast
+        weatherBox = tapArea("Open the weather", weatherStack, () -> { if (onWeather != null) onWeather.run(); });
+        weatherBox.setGravity(Gravity.CENTER_VERTICAL);
         // the mosque icon sits at the left of the prayer text
         LinearLayout prayerLine = new LinearLayout(getContext());
         prayerLine.setOrientation(HORIZONTAL);
-        prayerLine.setGravity(mode == PanelMode.COMPACT ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER_VERTICAL | Gravity.END);
+        prayerLine.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         TextView mosque = text(20, false, fg);      // the emoji keeps its own colours
         mosque.setText("🕌");
         mosque.setContentDescription("Prayer");
@@ -350,7 +358,7 @@ final class PanelView extends LinearLayout {
         // the trip helper, under the prayer line while driving: when you arrive, and a button to find a masjid
         tripLine = new LinearLayout(getContext());
         tripLine.setOrientation(HORIZONTAL);
-        tripLine.setGravity(Gravity.CENTER_VERTICAL | (mode == PanelMode.COMPACT ? Gravity.START : Gravity.END));
+        tripLine.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         arriveText = text(15, false, dim);
         tripLine.addView(arriveText);
         masjidChip = text(15, true, accent);
@@ -366,22 +374,21 @@ final class PanelView extends LinearLayout {
         LayoutParams tl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         tl.topMargin = dp(6);
         prayerBox.addView(tripLine, tl);
-        if (mode == PanelMode.COMPACT) {
-            stripBox.addView(prayerBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-            stripBox.addView(weatherBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        } else {
-            // weather and prayer share the width, so a long place name cannot squeeze the prayer time; the place drops to its own line
-            stripBox.addView(weatherBox, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-            stripBox.addView(prayerBox, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        }
+        stripBox.setOrientation(HORIZONTAL);
+        stripBox.addView(prayerBox, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1.25f));
+        View divider = new View(getContext());
+        divider.setBackgroundColor(Palette.line(dark));
+        LayoutParams dl = new LayoutParams(dp(1), LayoutParams.MATCH_PARENT);
+        dl.topMargin = dp(8);
+        dl.bottomMargin = dp(8);
+        stripBox.addView(divider, dl);
+        stripBox.addView(weatherBox, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 0.75f));
         headerBlock.addView(stripBox);
         // a long drive: a break suggestion, tap to search for an R&R. On a wide strip it sits under the weather, as a
         // chip like Find masjid, so the panel doesn't grow; otherwise it is a slim row of its own under the strip
-        boolean inStrip = mode != PanelMode.COMPACT;
-        breakRow = text(inStrip ? 15 : 16, true, accent);
-        if (inStrip) breakRow.setPadding(dp(12), dp(6), dp(12), dp(6));
-        else breakRow.setPadding(dp(14), dp(10), dp(14), dp(10));
-        breakRow.setBackground(Glass.button(getContext(), dark, false, false, inStrip ? 16 : 14));
+        breakRow = text(16, true, accent);
+        breakRow.setPadding(dp(14), dp(10), dp(14), dp(10));
+        breakRow.setBackground(Glass.button(getContext(), dark, false, false, 14));
         breakRow.setClickable(true);
         breakRow.setContentDescription("Find an R&R nearby in the map app");
         breakRow.setOnClickListener(v -> {
@@ -389,15 +396,9 @@ final class PanelView extends LinearLayout {
             if (onSearch != null && !tripNavigating) onSearch.accept("R&R");
             if (onBreakDismissed != null) onBreakDismissed.run();
         });
-        if (inStrip) {
-            LayoutParams br = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            br.topMargin = dp(6);
-            weatherBox.addView(breakRow, br);
-        } else {
-            LayoutParams br = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-            br.topMargin = dp(8);
-            headerBlock.addView(breakRow, br);
-        }
+        LayoutParams br = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        br.topMargin = dp(8);
+        headerBlock.addView(breakRow, br);
         bindTrip();
 
         banners = new LinearLayout(getContext());
@@ -607,14 +608,15 @@ final class PanelView extends LinearLayout {
         bindWeather();
     }
 
-    /** Temperature and place on one line when they fit, else the place on the line below. */
+    /** The weather half of the card: the temperature with its icon, and under it the place (or the rain note). */
     private void bindWeather() {
-        if (weatherText == null) return;
-        if (weather == null) { weatherText.setText(""); return; }
-        String temp = weather.emoji + " " + Math.round(weather.tempC) + "°C";
-        int room = weatherText.getWidth() - weatherText.getPaddingLeft() - weatherText.getPaddingRight();
-        String text = WeatherLine.build(temp, rainLine != null ? rainLine : weather.city, room, s -> weatherText.getPaint().measureText(s));
-        if (!text.contentEquals(weatherText.getText())) weatherText.setText(text);
+        if (weatherTemp == null) return;
+        if (weather == null) { weatherTemp.setText(""); weatherPlace.setText(""); return; }
+        String[] p = WeatherLine.parts(Math.round(weather.tempC) + "°C", rainLine != null ? rainLine : weather.city);
+        String temp = weather.emoji + " " + p[0];
+        if (!temp.contentEquals(weatherTemp.getText())) weatherTemp.setText(temp);
+        if (!p[1].contentEquals(weatherPlace.getText())) weatherPlace.setText(p[1]);
+        weatherPlace.setVisibility(p[1].isEmpty() ? GONE : VISIBLE);
     }
 
     /** The top card: hidden while nothing plays (the prayer table below has the times), unless the trip helper has something to show. */

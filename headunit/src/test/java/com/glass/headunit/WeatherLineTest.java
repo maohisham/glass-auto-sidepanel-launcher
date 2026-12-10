@@ -1,5 +1,6 @@
 package com.glass.headunit;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
@@ -27,5 +28,21 @@ public class WeatherLineTest {
     @Test
     public void noPlaceNoSecondLine() {
         assertEquals("28°C", WeatherLine.build("28°C", "", 10, WeatherLineTest::w));
+    }
+
+    @Test
+    public void partsSplitTemperatureAndPlace() {
+        assertArrayEquals(new String[]{"29°", "Sepang"}, WeatherLine.parts("29°C", "Sepang"));
+    }
+
+    @Test
+    public void partsWithNoCityGivesEmptyPlace() {
+        assertArrayEquals(new String[]{"29°", ""}, WeatherLine.parts("29°C", null));
+        assertArrayEquals(new String[]{"29°", ""}, WeatherLine.parts("29°C", ""));
+    }
+
+    @Test
+    public void partsKeepATemperatureThatHasNoUnitLetter() {
+        assertArrayEquals(new String[]{"29°", "Sepang"}, WeatherLine.parts("29°", "Sepang"));
     }
 }

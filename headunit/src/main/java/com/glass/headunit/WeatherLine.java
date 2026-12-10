@@ -14,4 +14,11 @@ final class WeatherLine {
         if (room <= 0 || measure.applyAsDouble(one) <= room) return one;
         return temp + "\n" + city;
     }
+
+    /** The two lines of the card's weather half: the temperature (a degree sign, no unit letter) and the place (or a rain note). Never null. */
+    static String[] parts(String tempText, String city) {
+        String t = tempText == null ? "" : tempText.trim();
+        if (t.endsWith("°C")) t = t.substring(0, t.length() - 1);
+        return new String[]{t, city == null ? "" : city};
+    }
 }
