@@ -45,7 +45,7 @@ final class DriveScreen extends LinearLayout {
         this.mode = mode;
         this.drives = drives;
         setOrientation(VERTICAL);
-        setBackground(new GlassBackground(dark));
+        setBackground(new android.graphics.drawable.ColorDrawable(Palette.bg(dark)));
         setClickable(true); // swallow touches so the panel below is not pressed through it
         int pad = Glass.dp(ctx, mode == PanelMode.COMPACT ? 14 : 20);
         setPadding(pad, pad, pad, pad);
@@ -175,7 +175,7 @@ final class DriveScreen extends LinearLayout {
         if (onCard && c.getChildCount() > 0) {
             int pad = Glass.dp(getContext(), 16);
             c.setPadding(pad, pad, pad, pad);
-            c.setBackground(Glass.button(getContext(), dark, false, false, 16));
+            Cards.apply(c, dark);
         }
         LayoutParams lp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, weight);
         if (page.getChildCount() > 0) lp.leftMargin = Glass.dp(getContext(), 14);
@@ -223,7 +223,7 @@ final class DriveScreen extends LinearLayout {
         int pad = Glass.dp(getContext(), 16);
         if (!flat) {
             card.setPadding(pad, Glass.dp(getContext(), 12), pad, Glass.dp(getContext(), 14));
-            card.setBackground(Glass.button(getContext(), dark, false, false, 16));
+            Cards.apply(card, dark);
         }
 
         LinearLayout head = new LinearLayout(getContext());
@@ -442,7 +442,7 @@ final class DriveScreen extends LinearLayout {
         LinearLayout list = column();
         int pad = Glass.dp(ctx, 16);
         list.setPadding(pad, Glass.dp(ctx, 10), pad, Glass.dp(ctx, 12));
-        list.setBackground(Glass.button(ctx, dark, false, false, 16));
+        Cards.apply(list, dark);
         for (CarCards.Row r : rows) {
             int color = r.level == 2 ? 0xFFFF6655 : r.level == 1 ? 0xFFFFCC44 : PanelStyle.fg(dark);
             LinearLayout line = new LinearLayout(ctx);

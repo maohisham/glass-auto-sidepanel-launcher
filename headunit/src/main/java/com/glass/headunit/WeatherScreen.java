@@ -29,7 +29,7 @@ final class WeatherScreen extends LinearLayout {
         this.mode = mode;
         this.city = city == null ? "" : city;
         setOrientation(VERTICAL);
-        setBackground(new GlassBackground(dark));
+        setBackground(new android.graphics.drawable.ColorDrawable(Palette.bg(dark)));
         setClickable(true); // swallow touches so the panel below is not pressed through it
         int pad = Glass.dp(ctx, mode == PanelMode.COMPACT ? 14 : 20);
         setPadding(pad, pad, pad, pad);
@@ -76,7 +76,7 @@ final class WeatherScreen extends LinearLayout {
         c.setOrientation(VERTICAL);
         int p = Glass.dp(getContext(), 14);
         c.setPadding(p, p, p, p);
-        c.setBackground(Glass.button(getContext(), dark, false, false, 18));
+        Cards.apply(c, dark);
         return c;
     }
 
@@ -145,7 +145,7 @@ final class WeatherScreen extends LinearLayout {
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             int p = Glass.dp(ctx, 8);
             cell.setPadding(p, p, p, p);
-            cell.setBackground(Glass.button(ctx, dark, false, false, 16));
+            cell.setBackground(Cards.card(ctx, dark));
             cell.addView(text(h.label, 12, false, dim));
             cell.addView(text(Weather.emoji(h.code), 22, false, fg));
             cell.addView(text(Math.round(h.tempC) + "°", 15, true, fg));
