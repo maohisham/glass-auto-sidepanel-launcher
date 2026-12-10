@@ -56,6 +56,7 @@ final class PanelView extends LinearLayout {
     private LinearLayout headerBlock, topRow, stripBox, banners, nowBox, songRow, mediaRow, progRow, barBox, lyricList, idleBox;
     private CoverView coverView, radioCover;
     private LinearLayout radioBox, radioArea;
+    private boolean shortPanel;   // the panel is under 600 dp tall: the compact player card
     private ScrollView radioScroll;
     private String skyShown = "";
     private TextView radioTitle, radioInfo, radioPlayer;
@@ -273,7 +274,9 @@ final class PanelView extends LinearLayout {
             try { installed = getContext().getPackageManager().getLaunchIntentForPackage(pkg) != null; } catch (Exception ignored) { }
         }
         String text = AppChip.label(pkg == null ? null : Proxy.label(getContext(), pkg), installed);
-        appChip.setText(text);
+        boolean iconOnly = shortPanel && mode == PanelMode.COMPACT;   // a narrow, short panel: the app's icon and the arrow are enough
+        appChip.setText(text.isEmpty() ? "" : iconOnly ? "›" : text);
+        appChip.setContentDescription(text.isEmpty() ? "Open the player's own app" : "Open " + text.replace(" ›", ""));
         appChip.setVisibility(text.isEmpty() ? GONE : VISIBLE);
         android.graphics.drawable.Drawable d = pkg == null ? null : AppIcons.get(getContext(), pkg);
         if (d != null && d.getConstantState() != null) {
@@ -374,7 +377,7 @@ final class PanelView extends LinearLayout {
         headerScroll = new MaxHeightScrollView(getContext());
         headerScroll.setVerticalScrollBarEnabled(false);
         headerScroll.addView(headerBlock);
-        headerScroll.setMaxHeightPx(HeaderCap.maxPx(getHeight(), dp(210)));
+        headerScroll.setMaxHeightPx(HeaderCap.maxPx(getHeight(), dp(PanelFit.cardMinDp(shortPanel))));
         addView(headerScroll, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         // top row: the three round shortcuts (the driving score chip joins them on the right)
@@ -511,7 +514,8 @@ final class PanelView extends LinearLayout {
         // the player card: song, lyrics, progress, then the buttons
         nowBox = new LinearLayout(getContext());
         nowBox.setOrientation(VERTICAL);
-        nowBox.setPadding(dp(14), dp(14), dp(14), dp(10));
+        if (shortPanel) nowBox.setPadding(dp(10), dp(8), dp(10), dp(6));
+        else nowBox.setPadding(dp(14), dp(14), dp(14), dp(10));
         Cards.apply(nowBox, dark);
         title = text(17, true, fg);
         title.setMaxLines(1);
@@ -522,7 +526,7 @@ final class PanelView extends LinearLayout {
         songRow = new LinearLayout(getContext());
         songRow.setOrientation(HORIZONTAL);
         songRow.setGravity(Gravity.CENTER_VERTICAL);
-        coverView = new CoverView(getContext(), dark, Math.round(48 * (mode == PanelMode.COMPACT ? 0.92f : 1f)));
+        coverView = new CoverView(getContext(), dark, shortPanel ? 40 : Math.round(48 * (mode == PanelMode.COMPACT ? 0.92f : 1f)));
         songRow.addView(coverView);
         LinearLayout words = new LinearLayout(getContext());
         words.setOrientation(VERTICAL);
@@ -567,9 +571,9 @@ final class PanelView extends LinearLayout {
         progRow = new LinearLayout(getContext());
         progRow.setOrientation(HORIZONTAL);
         progRow.setGravity(Gravity.CENTER_VERTICAL);
-        progRow.setPadding(0, dp(8), 0, 0);
-        shuffleBtn = icon(Icon.SHUFFLE, "Shuffle", 40, IconView.Style.NORMAL, () -> { if (controls != null) controls.toggleShuffle(); });
-        repeatBtn = icon(Icon.REPEAT, "Repeat off", 40, IconView.Style.NORMAL, () -> { if (controls != null) controls.toggleRepeat(); });
+        progRow.setPadding(0, dp(shortPanel ? 4 : 8), 0, 0);
+        shuffleBtn = icon(Icon.SHUFFLE, "Shuffle", PanelFit.buttonDp(shortPanel), IconView.Style.NORMAL, () -> { if (controls != null) controls.toggleShuffle(); });
+        repeatBtn = icon(Icon.REPEAT, "Repeat off", PanelFit.buttonDp(shortPanel), IconView.Style.NORMAL, () -> { if (controls != null) controls.toggleRepeat(); });
         elapsedText = text(12, false, dim);
         durationText = text(12, false, dim);
         mediaBar = new BarView(getContext(), dark, true);
@@ -590,9 +594,9 @@ final class PanelView extends LinearLayout {
         mediaRow = new LinearLayout(getContext());
         mediaRow.setOrientation(HORIZONTAL);
         mediaRow.setGravity(Gravity.CENTER);
-        prevBtn = icon(Icon.PREV, "Previous", 44, IconView.Style.NORMAL, () -> { if (controls != null) controls.previous(); });
-        mainBtn = icon(Icon.PLAY, "Play", 60, IconView.Style.MAIN, () -> { if (controls != null) { if (now.playing) controls.pause(); else controls.play(); } });
-        nextBtn = icon(Icon.NEXT, "Next", 44, IconView.Style.NORMAL, () -> { if (controls != null) controls.next(); });
+        prevBtn = icon(Icon.PREV, "Previous", PanelFit.buttonDp(shortPanel) + 4, IconView.Style.NORMAL, () -> { if (controls != null) controls.previous(); });
+        mainBtn = icon(Icon.PLAY, "Play", PanelFit.playDp(shortPanel), IconView.Style.MAIN, () -> { if (controls != null) { if (now.playing) controls.pause(); else controls.play(); } });
+        nextBtn = icon(Icon.NEXT, "Next", PanelFit.buttonDp(shortPanel) + 4, IconView.Style.NORMAL, () -> { if (controls != null) controls.next(); });
         mediaRow.addView(shuffleBtn);
         mediaRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
         mediaRow.addView(prevBtn);
@@ -856,7 +860,9 @@ final class PanelView extends LinearLayout {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (headerScroll != null) headerScroll.setMaxHeightPx(HeaderCap.maxPx(h, dp(210)));
+        boolean s = PanelFit.isShort(Math.round(h / getResources().getDisplayMetrics().density));
+        if (s != shortPanel) { shortPanel = s; post(this::build); return; }   // a short panel: the compact player, so its buttons fit
+        if (headerScroll != null) headerScroll.setMaxHeightPx(HeaderCap.maxPx(h, dp(PanelFit.cardMinDp(shortPanel))));
     }
 
     boolean mapsInstalled() {
@@ -935,10 +941,17 @@ final class PanelView extends LinearLayout {
 
     /** The app chip rides at the top right of the player card, or of the station picture for radio. */
     private void placeChip(boolean radio) {
-        ViewGroup want = radio ? radioArea : nowBox;
+        // on a short panel it sits at the end of the song row, so it costs no row of its own
+        ViewGroup want = radio ? radioArea : shortPanel ? songRow : nowBox;
         if (chipRow == null || chipRow.getParent() == want) return;
         if (chipRow.getParent() != null) ((ViewGroup) chipRow.getParent()).removeView(chipRow);
-        want.addView(chipRow, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        if (want == songRow) {
+            LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = dp(8);
+            songRow.addView(chipRow, lp);
+        } else {
+            want.addView(chipRow, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        }
     }
 
     /** Where the buttons live: at the bottom of the player card, or under the station card for radio. */
@@ -947,7 +960,7 @@ final class PanelView extends LinearLayout {
         if (mediaRow.getParent() == want) return;
         if (mediaRow.getParent() != null) ((ViewGroup) mediaRow.getParent()).removeView(mediaRow);
         LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(radio ? 16 : 10);
+        lp.topMargin = dp(radio ? 16 : shortPanel ? 4 : 10);
         want.addView(mediaRow, radio ? want.indexOfChild(radioBox) + 1 : want.getChildCount(), lp);
     }
 

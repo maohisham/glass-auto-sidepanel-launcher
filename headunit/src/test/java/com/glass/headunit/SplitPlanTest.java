@@ -174,4 +174,30 @@ public class SplitPlanTest {
         assertFalse(SplitPlan.waitForHelper(true, true, 30_000L));    // already connected
         assertFalse(SplitPlan.waitForHelper(true, false, 5 * 60_000L)); // long after boot it will not lay out by itself
     }
+
+    @Test
+    public void afterAWakeWithNoSplitTheScreenIsLaidOut() {
+        assertEquals(SplitPlan.WAKE_LAYOUT, SplitPlan.wakeAction(true, false, false));
+    }
+
+    @Test
+    public void afterAWakeWithTheMapOnTheWrongSideTheSideIsPutRight() {
+        assertEquals(SplitPlan.WAKE_FIX_SIDE, SplitPlan.wakeAction(true, true, true));
+    }
+
+    @Test
+    public void afterAWakeWithTheRightSplitNothingHappens() {
+        assertEquals(SplitPlan.WAKE_NONE, SplitPlan.wakeAction(true, true, false));
+    }
+
+    @Test
+    public void afterAWakeNothingOpensWhenTheMapIsNotOpenedAutomatically() {
+        assertEquals(SplitPlan.WAKE_NONE, SplitPlan.wakeAction(false, false, false));
+    }
+
+    @Test
+    public void aHelperThatNeverConnectedLeavesThePanelToOpenTheMapItself() {
+        assertEquals(SplitPlan.FALLBACK_OPEN_BESIDE, SplitPlan.fallbackAfterWait(false));
+        assertEquals(SplitPlan.FALLBACK_HELPER_LAYOUT, SplitPlan.fallbackAfterWait(true));
+    }
 }

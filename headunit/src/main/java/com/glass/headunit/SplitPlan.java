@@ -94,4 +94,23 @@ final class SplitPlan {
     static boolean waitForHelper(boolean helperEnabled, boolean helperConnected, long sinceBootMs) {
         return helperEnabled && !helperConnected && sinceBootMs < 3 * 60_000L;
     }
+
+    /** What the window helper does after a wake from sleep. */
+    static final int WAKE_NONE = 0, WAKE_LAYOUT = 1, WAKE_FIX_SIDE = 2;
+
+    /**
+     * After a wake: with the map opened automatically, no split means laying the screen out (the unit dropped it while
+     * asleep), a split the wrong way round means putting it right, and a right split means nothing to do.
+     */
+    static int wakeAction(boolean autoOpenMaps, boolean split, boolean wrongSide) {
+        if (!autoOpenMaps) return WAKE_NONE;
+        if (!split) return WAKE_LAYOUT;
+        return wrongSide ? WAKE_FIX_SIDE : WAKE_NONE;
+    }
+
+    /** What the panel does when it waited for the window helper at start and the helper has still not laid the screen out. */
+    static final int FALLBACK_OPEN_BESIDE = 0, FALLBACK_HELPER_LAYOUT = 1;
+
+    /** A helper that connected after all is asked to lay out; one that never connected leaves the panel to open the map beside itself. */
+    static int fallbackAfterWait(boolean helperConnected) { return helperConnected ? FALLBACK_HELPER_LAYOUT : FALLBACK_OPEN_BESIDE; }
 }

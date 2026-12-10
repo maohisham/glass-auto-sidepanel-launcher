@@ -374,6 +374,23 @@ public class PanelActivity extends Activity {
         startActivity(new android.content.Intent(this, SettingsActivity.class));
     }
 
+    /**
+     * 25 s after the panel waited for the window helper at start: if the screen is still not split, a helper that
+     * connected after all lays it out, and without one the panel opens the map beside itself as it used to.
+     */
+    private void mapFallback() {
+        if (isFinishing() || demo) return;
+        SplitHelperService h = SplitHelperService.get();
+        if (h != null && h.isSplit()) return;   // the helper did its job
+        if (SplitPlan.fallbackAfterWait(h != null) == SplitPlan.FALLBACK_HELPER_LAYOUT) {
+            Spike.log("panel start: still no split 25 s later, asking the window helper to lay the screen out");
+            h.startLayout();
+        } else {
+            Spike.log("panel start: the window helper never connected, so the panel opens the map beside itself");
+            panel.openMaps(false);
+        }
+    }
+
     /** Opens a player's own app on the panel's side of the split, as the picker's tiles do: Back returns to the panel. */
     private void openPlayerApp(String pkg) {
         int[] at = new int[2];
@@ -618,6 +635,7 @@ public class PanelActivity extends Activity {
         if (auto && !helperAsked && SplitPlan.wantedMapFirst(Settings.of(this).swapSides())
                 && SplitPlan.waitForHelper(SplitHelperService.enabled(this), helper != null, android.os.SystemClock.elapsedRealtime())) {
             Spike.log("panel start: the window helper is on but not connected yet, so it lays the screen out when it connects");
+            handler.postDelayed(this::mapFallback, 25_000);   // in case it never does
             return;
         }
         if (helperAsked || auto) {
