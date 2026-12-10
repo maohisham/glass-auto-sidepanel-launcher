@@ -90,6 +90,7 @@ public class PanelActivity extends Activity {
         applyStyle(getResources().getConfiguration());
         panel.setOnPlayer(this::showPicker);
         panel.setOnOpenPlayerApp(this::openPlayerApp);
+        panel.setOnPlayPin(p -> new PlayerSwitcher(this, follower).playPin(p));
         panel.setOnPrayer(this::showPrayer);
         panel.setOnDrive(this::showDrive);
         panel.setOnWeather(this::showWeather);
@@ -322,7 +323,7 @@ public class PanelActivity extends Activity {
 
     /** A playlist shared to the panel while the picker is open shows up at once (in split screen the panel never pauses). */
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener pinsChanged =
-            (prefs, key) -> { if (picker != null) picker.refresh(); };
+            (prefs, key) -> { if (picker != null) picker.refresh(); panel.refreshStations(); };
 
     private void showPinChoice(java.util.List<Pin> options, android.graphics.Bitmap cover) {
         Settings s = Settings.of(this);

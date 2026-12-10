@@ -80,6 +80,64 @@ final class PanelView extends LinearLayout {
     void setControls(Controls c) { controls = c; }
     void setOnPlayer(Runnable r) { onPlayer = r; build(); }
 
+    /** A tap on a station chip: play that pinned station. */
+    void setOnPlayPin(java.util.function.Consumer<Pin> c) { onPlayPin = c; }
+
+    /** The pins changed (one was added or removed): load the station chips again. */
+    void refreshStations() {
+        stations = null;
+        if (now != null && now.pkg != null && ControlsPolicy.isRadio(now.pkg)) bindStations();
+    }
+
+    /** The row of pinned stations under the radio picture: the one playing is filled with the accent. Hidden when none are pinned. */
+    private void bindStations() {
+        if (stationRow == null) return;
+        if (stations == null) stations = RadioChips.pick(Pins.all(getContext()), Proxy.VRADIO, 4);
+        StringBuilder key = new StringBuilder(now.title == null ? "" : now.title).append('|').append(dark).append('|').append(PanelStyle.accent(dark));
+        for (Pin p : stations) key.append('|').append(p.name);
+        if (!Changed.key(stationsKey, key.toString())) return;
+        stationsKey = key.toString();
+        stationRow.removeAllViews();
+        stationScroll.setVisibility(stations.isEmpty() ? GONE : VISIBLE);
+        for (final Pin p : stations) {
+            boolean playing = p.name != null && p.name.equalsIgnoreCase(now.title == null ? "" : now.title.trim());
+            TextView chip = text(14, true, playing ? Accent.onAccent(PanelStyle.accent(dark)) : PanelStyle.fg(dark));
+            chip.setText(p.name);
+            chip.setSingleLine();
+            chip.setPadding(dp(14), dp(8), dp(14), dp(8));
+            if (playing) {
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setColor(PanelStyle.accent(dark));
+                g.setCornerRadius(dp(20));
+                chip.setBackground(g);
+            } else {
+                chip.setBackground(Cards.raised(getContext(), dark));
+            }
+            chip.setClickable(true);
+            chip.setContentDescription("Play " + p.name);
+            chip.setOnClickListener(v -> { if (onPlayPin != null) onPlayPin.accept(p); });
+            stationRow.addView(chip, gapped(stationRow.getChildCount() == 0 ? 0 : 8));
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (liveDot != null) {
+            livePulse = android.animation.ObjectAnimator.ofFloat(liveDot, "alpha", 1f, 0.25f);
+            livePulse.setDuration(700);
+            livePulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            livePulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            livePulse.start();
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (livePulse != null) { livePulse.cancel(); livePulse = null; }
+        super.onDetachedFromWindow();
+    }
+
     /** A tap on the app chip: open that player's own app. */
     void setOnOpenPlayerApp(java.util.function.Consumer<String> c) { onOpenPlayerApp = c; }
 
@@ -262,7 +320,13 @@ final class PanelView extends LinearLayout {
     private int builtIcons;
     private boolean scoreOwnRow;
     private int[] builtFit;
-    private TextView appChip;
+    private TextView appChip, liveDot;
+    private android.widget.HorizontalScrollView stationScroll;
+    private LinearLayout stationRow;
+    private java.util.List<Pin> stations;
+    private String stationsKey;
+    private java.util.function.Consumer<Pin> onPlayPin;
+    private android.animation.ObjectAnimator livePulse;
     private LinearLayout chipRow;
     private String chipPkg;
     private java.util.function.Consumer<String> onOpenPlayerApp;
@@ -545,7 +609,15 @@ final class PanelView extends LinearLayout {
         }
         radioWords.addView(radioTitle);
         radioWords.addView(radioInfo);
-        radioWords.addView(radioPlayer);
+        LinearLayout liveRow = new LinearLayout(getContext());
+        liveRow.setOrientation(HORIZONTAL);
+        liveRow.setGravity((compact ? Gravity.CENTER_HORIZONTAL : Gravity.START) | Gravity.CENTER_VERTICAL);
+        liveDot = text(13, true, 0xFFFF5252);
+        liveDot.setText("●");
+        liveDot.setPadding(0, dp(10), dp(6), 0);
+        liveRow.addView(liveDot);
+        liveRow.addView(radioPlayer);
+        radioWords.addView(liveRow);
         LayoutParams rw = compact ? new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT) : new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         if (compact) rw.topMargin = dp(12); else rw.leftMargin = dp(18);
         radioBox.addView(radioWords, rw);
@@ -554,6 +626,17 @@ final class PanelView extends LinearLayout {
         radioArea.setOrientation(VERTICAL);
         radioArea.setGravity(Gravity.CENTER);
         radioArea.addView(radioBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        // the pinned stations, one tap each (the controls are added between the picture and this row)
+        stationScroll = new android.widget.HorizontalScrollView(getContext());
+        stationScroll.setHorizontalScrollBarEnabled(false);
+        stationRow = new LinearLayout(getContext());
+        stationRow.setOrientation(HORIZONTAL);
+        stationScroll.addView(stationRow);
+        stationScroll.setVisibility(GONE);
+        LayoutParams stl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        stl.topMargin = dp(12);
+        radioArea.addView(stationScroll, stl);
+        stationsKey = null;
         addView(radioArea, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
 
         // nothing playing: the prayer table fills the space
@@ -812,7 +895,8 @@ final class PanelView extends LinearLayout {
             radioTitle.setText(now.title.isEmpty() ? now.playerLabel : now.title);
             radioInfo.setText(now.artist);
             radioInfo.setVisibility(now.artist.isEmpty() ? GONE : VISIBLE);
-            radioPlayer.setText(now.playerLabel + " · live");
+            radioPlayer.setText(now.playerLabel + " · LIVE");
+            bindStations();
         }
         bindProgress();
     }
@@ -832,7 +916,7 @@ final class PanelView extends LinearLayout {
         if (mediaRow.getParent() != null) ((ViewGroup) mediaRow.getParent()).removeView(mediaRow);
         LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(radio ? 16 : 10);
-        want.addView(mediaRow, lp);
+        want.addView(mediaRow, radio ? want.indexOfChild(radioBox) + 1 : want.getChildCount(), lp);
     }
 
     /** The song's bar moves between updates: the position we were told plus the time since, while it plays. */
