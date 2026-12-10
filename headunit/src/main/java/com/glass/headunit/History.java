@@ -87,6 +87,30 @@ final class History {
         } catch (Exception ignored) { }
     }
 
+    /** The same list without one app's entries. Pure. */
+    static List<Entry> without(List<Entry> list, String pkg) {
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : list) if (!e.pkg.equals(pkg)) out.add(e);
+        return out;
+    }
+
+    /**
+     * Forgets one app's entries, once (the flag remembers it was done). An earlier build saved VRadio's song text as if it
+     * were station names; they would keep coming back as station chips.
+     */
+    static synchronized void forgetOnce(Context ctx, String pkg, String flag) {
+        if (prefs(ctx).getBoolean(flag, false)) return;
+        List<Entry> kept = without(all(ctx), pkg);
+        try {
+            JSONArray a = new JSONArray();
+            for (Entry e : kept) {
+                a.put(new JSONObject().put("pkg", e.pkg).put("title", e.title).put("artist", e.artist)
+                        .put("count", e.count).put("last", e.last));
+            }
+            prefs(ctx).edit().putString("list", a.toString()).putBoolean(flag, true).apply();
+        } catch (Exception ignored) { }
+    }
+
     static List<Entry> recent(Context ctx, int n) {
         List<Entry> l = all(ctx);
         Collections.sort(l, (a, b) -> Long.compare(b.last, a.last));

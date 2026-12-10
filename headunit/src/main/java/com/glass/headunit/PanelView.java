@@ -101,21 +101,21 @@ final class PanelView extends LinearLayout {
     /** The row of stations under the radio picture (pinned first, then recently played): the one playing is filled with the accent. Hidden when none are pinned. */
     private void bindStations() {
         if (stationRow == null) return;
-        String playingTitle = now.title == null ? "" : now.title.trim();
+        String playingTitle = RadioText.lines(now.station, now.title, now.artist)[0];   // the station's name, not the song text
         if (stations == null || (!stationShown(playingTitle) && !playingTitle.equals(stationsFor))) {
             // first time, pins changed, or a station that is not in the row started playing: pick the row again.
             // Tapping a chip that is already in the row leaves the order as it was, so the chips do not jump around.
             stations = RadioChips.pick(Pins.all(getContext()), History.recent(getContext(), 30), Proxy.VRADIO, 4);
             stationsFor = playingTitle;   // a station that still has no chip (the row is full) does not pick the row again and again
         }
-        StringBuilder key = new StringBuilder(now.title == null ? "" : now.title).append('|').append(dark).append('|').append(PanelStyle.accent(dark));
+        StringBuilder key = new StringBuilder(playingTitle).append('|').append(dark).append('|').append(PanelStyle.accent(dark));
         for (Pin p : stations) key.append('|').append(p.name);
         if (!Changed.key(stationsKey, key.toString())) return;
         stationsKey = key.toString();
         stationRow.removeAllViews();
         stationScroll.setVisibility(stations.isEmpty() ? GONE : VISIBLE);
         for (final Pin p : stations) {
-            boolean playing = p.name != null && p.name.equalsIgnoreCase(now.title == null ? "" : now.title.trim());
+            boolean playing = p.name != null && p.name.equalsIgnoreCase(playingTitle);
             TextView chip = text(14, true, playing ? Accent.onAccent(PanelStyle.accent(dark)) : PanelStyle.fg(dark));
             chip.setText(p.name);
             chip.setSingleLine();
@@ -923,9 +923,10 @@ final class PanelView extends LinearLayout {
         songRow.setVisibility(radio ? GONE : VISIBLE);
         if (radio) {
             radioCover.setCover(now.cover);
-            radioTitle.setText(now.title.isEmpty() ? now.playerLabel : now.title);
-            radioInfo.setText(now.artist);
-            radioInfo.setVisibility(now.artist.isEmpty() ? GONE : VISIBLE);
+            String[] words = RadioText.lines(now.station, now.title, now.artist);   // the station's name, then what it is playing
+            radioTitle.setText(words[0].isEmpty() ? now.playerLabel : words[0]);
+            radioInfo.setText(words[1]);
+            radioInfo.setVisibility(words[1].isEmpty() ? GONE : VISIBLE);
             radioPlayer.setText(now.playerLabel + " · LIVE");
             bindStations();
         }

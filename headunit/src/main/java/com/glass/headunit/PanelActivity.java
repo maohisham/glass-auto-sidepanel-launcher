@@ -82,6 +82,7 @@ public class PanelActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         demo = getIntent().getBooleanExtra("demo", false);
+        if (!demo) History.forgetOnce(this, Proxy.VRADIO, "vradioStationNames");   // song text an earlier build saved as stations
         DriveLog.paused = demo;   // the made-up demo trip never goes into the real drive log
         PrayerSky.demoName = demo ? getIntent().getStringExtra("sky") : null;   // --es sky Zohor shows that prayer's look
         freshStart = b == null;
@@ -90,7 +91,7 @@ public class PanelActivity extends Activity {
         applyStyle(getResources().getConfiguration());
         panel.setOnPlayer(this::showPicker);
         panel.setOnOpenPlayerApp(this::openPlayerApp);
-        panel.setOnPlayPin(p -> new PlayerSwitcher(this, follower).playPin(p));
+        panel.setOnPlayPin(p -> { follower.expectStation(p.name); new PlayerSwitcher(this, follower).playPin(p); });
         panel.setOnPrayer(this::showPrayer);
         panel.setOnDrive(this::showDrive);
         panel.setOnWeather(this::showWeather);
@@ -306,9 +307,11 @@ public class PanelActivity extends Activity {
     /** Held the song or station: pin it, or ask first when it could be the playlist it came from. */
     private void pinNowPlaying() {
         NowPlaying n = lastNow;
-        if (n == null || n.pkg == null || n.title.isEmpty()) { Spike.log("pins: nothing playing to pin"); return; }
+        boolean radioNow = n != null && n.pkg != null && ControlsPolicy.isRadio(n.pkg);
+        String pinTitle = n == null ? "" : radioNow && !n.station.isEmpty() ? n.station : n.title;   // a station pins under its own name, not the song text
+        if (n == null || n.pkg == null || pinTitle.isEmpty()) { Spike.log("pins: nothing playing to pin"); return; }
         if (DriveLog.paused) { Spike.log("pins: demo data is showing, so nothing is pinned"); return; }
-        java.util.List<Pin> options = PinChoice.options(n.pkg, n.title, n.artist, n.queueTitle, ControlsPolicy.isRadio(n.pkg));
+        java.util.List<Pin> options = PinChoice.options(n.pkg, pinTitle, n.artist, n.queueTitle, radioNow);
         if (options.size() == 1) { pinAndSay(options.get(0), n.cover); return; }
         showPinChoice(options, n.cover);
     }
