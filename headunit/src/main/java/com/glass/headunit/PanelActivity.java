@@ -89,6 +89,7 @@ public class PanelActivity extends Activity {
         panel.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> publishBounds());
         applyStyle(getResources().getConfiguration());
         panel.setOnPlayer(this::showPicker);
+        panel.setOnOpenPlayerApp(this::openPlayerApp);
         panel.setOnPrayer(this::showPrayer);
         panel.setOnDrive(this::showDrive);
         panel.setOnWeather(this::showWeather);
@@ -367,6 +368,13 @@ public class PanelActivity extends Activity {
         }
         Spike.log("settings: opening in the panel" + (s.settingsFullScreen() ? " (full screen is on but the window helper is off)" : ""));
         startActivity(new android.content.Intent(this, SettingsActivity.class));
+    }
+
+    /** Opens a player's own app on the panel's side of the split, as the picker's tiles do: Back returns to the panel. */
+    private void openPlayerApp(String pkg) {
+        int[] at = new int[2];
+        panel.getLocationOnScreen(at);
+        OpenInPanel.request(this, pkg, Proxy.label(this, pkg), new int[]{at[0], at[1], panel.getWidth(), panel.getHeight()});
     }
 
     private void showPicker() {

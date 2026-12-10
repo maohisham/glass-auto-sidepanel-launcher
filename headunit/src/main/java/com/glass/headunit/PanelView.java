@@ -80,6 +80,9 @@ final class PanelView extends LinearLayout {
     void setControls(Controls c) { controls = c; }
     void setOnPlayer(Runnable r) { onPlayer = r; build(); }
 
+    /** A tap on the app chip: open that player's own app. */
+    void setOnOpenPlayerApp(java.util.function.Consumer<String> c) { onOpenPlayerApp = c; }
+
     void setOnPrayer(Runnable r) { onPrayer = r; }
     void setOnDrive(Runnable r) { onDrive = r; }
     void setOnWeather(Runnable r) { onWeather = r; }
@@ -136,7 +139,7 @@ final class PanelView extends LinearLayout {
 
     void showNowPlaying(NowPlaying n) {
         now = n == null ? NowPlaying.idle() : n;
-        showPlayerIcon();
+        bindAppChip();
         nowReceivedAt = SystemClock.elapsedRealtime();
         bindNow();
         bindLyricsArea();
@@ -177,12 +180,26 @@ final class PanelView extends LinearLayout {
     }
 
     /** The player button shows the app playing now (or the last one used), with the drawn note when there is none. */
-    private void showPlayerIcon() {
-        if (playerBtn == null) return;
+    /** Shows the player's own app on the chip at the top of the player card, or hides the chip. */
+    private void bindAppChip() {
+        if (appChip == null) return;
         String pkg = TopIcons.player(now.pkg, Settings.of(getContext()).lastPlayer());
-        if (java.util.Objects.equals(pkg, playerIconPkg)) return;
-        playerIconPkg = pkg;
-        playerBtn.setAppIcon(pkg == null ? null : AppIcons.get(getContext(), pkg));
+        if (java.util.Objects.equals(pkg, chipPkg) && appChip.getVisibility() == VISIBLE) return;
+        chipPkg = pkg;
+        boolean installed = false;
+        if (pkg != null) {
+            try { installed = getContext().getPackageManager().getApplicationInfo(pkg, 0).enabled; } catch (Exception ignored) { }
+        }
+        String text = AppChip.label(pkg == null ? null : Proxy.label(getContext(), pkg), installed);
+        appChip.setText(text);
+        appChip.setVisibility(text.isEmpty() ? GONE : VISIBLE);
+        android.graphics.drawable.Drawable d = pkg == null ? null : AppIcons.get(getContext(), pkg);
+        if (d != null && d.getConstantState() != null) {
+            d = d.getConstantState().newDrawable().mutate();   // its own copy: the shared one keeps its size
+            d.setBounds(0, 0, dp(18), dp(18));
+        }
+        appChip.setCompoundDrawables(text.isEmpty() ? null : d, null, null, null);
+        appChip.setCompoundDrawablePadding(dp(6));
     }
 
     /** Icon size in dp, a little smaller on a narrow panel but never below a comfortable tap target. */
@@ -245,8 +262,11 @@ final class PanelView extends LinearLayout {
     private int builtIcons;
     private boolean scoreOwnRow;
     private int[] builtFit;
-    private IconView playerBtn;
-    private String playerIconPkg;
+    private TextView appChip;
+    private LinearLayout chipRow;
+    private String chipPkg;
+    private java.util.function.Consumer<String> onOpenPlayerApp;
+    private long holdFiredAt;   // when a hold last pinned the song, so the lift of that finger is not also a tap
 
     private void build() {
         removeAllViews();
@@ -274,7 +294,7 @@ final class PanelView extends LinearLayout {
         topRow.setOrientation(HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
         topRow.setPadding(0, 0, 0, dp(10));
-        int icons = onPlayer != null ? 1 : 0;   // the player button stays until the app chip takes its place (the map, Android Auto, Settings and Apps moved to the Apps tab)
+        int icons = 0;   // no round buttons any more: the app chip and the bottom bar took their places
         builtIcons = icons;
         // full-size buttons when there is room; smaller ones keep the speed and Score on this row; only a narrow split
         // gives them a row of their own
@@ -283,13 +303,6 @@ final class PanelView extends LinearLayout {
         scoreOwnRow = fit[2] == 1;
         builtFit = fit;
         java.util.List<View> buttons = new java.util.ArrayList<>();
-        playerBtn = null;
-        playerIconPkg = null;   // a new button: show the icon again
-        if (onPlayer != null) {
-            playerBtn = new IconView(getContext(), Icon.PLAYER, "Choose a player", dark, size, IconView.Style.NORMAL, () -> onPlayer.run());
-            buttons.add(playerBtn);
-            showPlayerIcon();
-        }
         for (View b : buttons) topRow.addView(b, gapped(topRow.getChildCount() == 0 ? 0 : gap));
         topRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
         LinearLayout scoreRow = topRow;
@@ -429,6 +442,21 @@ final class PanelView extends LinearLayout {
         LayoutParams wl = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         wl.leftMargin = dp(10);
         songRow.addView(words, wl);
+        songRow.setClickable(true);
+        songRow.setContentDescription("Choose music");
+        songRow.setOnClickListener(v -> { if (SystemClock.elapsedRealtime() - holdFiredAt > 1500 && onPlayer != null) onPlayer.run(); });
+        chipRow = new LinearLayout(getContext());
+        chipRow.setGravity(Gravity.END);
+        appChip = text(13, true, fg);
+        appChip.setGravity(Gravity.CENTER_VERTICAL);
+        appChip.setPadding(dp(12), dp(6), dp(12), dp(6));
+        appChip.setBackground(Cards.raised(getContext(), dark));
+        appChip.setClickable(true);
+        appChip.setContentDescription("Open the player's own app");
+        appChip.setVisibility(GONE);
+        appChip.setOnClickListener(v -> { if (chipPkg != null && onOpenPlayerApp != null) onOpenPlayerApp.accept(chipPkg); });
+        chipRow.addView(appChip);
+        nowBox.addView(chipRow, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         nowBox.addView(songRow);
 
         scroll = new ScrollView(getContext());
@@ -494,6 +522,9 @@ final class PanelView extends LinearLayout {
         radioBox.setOrientation(compact ? VERTICAL : HORIZONTAL);
         radioBox.setGravity(Gravity.CENTER);
         radioBox.setPadding(0, dp(8), 0, dp(8));
+        radioBox.setClickable(true);
+        radioBox.setContentDescription("Choose music");
+        radioBox.setOnClickListener(v -> { if (onPlayer != null) onPlayer.run(); });
         radioCover = new CoverView(getContext(), dark, compact ? (scoreOwnRow ? 96 : 120) : 148);   // smaller when the Score chip takes a row
         radioBox.addView(radioCover);
         LinearLayout radioWords = new LinearLayout(getContext());
@@ -774,6 +805,7 @@ final class PanelView extends LinearLayout {
         }
         artist.setVisibility(artist.getText().length() == 0 ? GONE : VISIBLE);
         placeControls(radio);
+        placeChip(radio);
         songRow.setVisibility(radio ? GONE : VISIBLE);
         if (radio) {
             radioCover.setCover(now.cover);
@@ -783,6 +815,14 @@ final class PanelView extends LinearLayout {
             radioPlayer.setText(now.playerLabel + " · live");
         }
         bindProgress();
+    }
+
+    /** The app chip rides at the top right of the player card, or of the station picture for radio. */
+    private void placeChip(boolean radio) {
+        ViewGroup want = radio ? radioArea : nowBox;
+        if (chipRow == null || chipRow.getParent() == want) return;
+        if (chipRow.getParent() != null) ((ViewGroup) chipRow.getParent()).removeView(chipRow);
+        want.addView(chipRow, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     }
 
     /** Where the buttons live: at the bottom of the player card, or under the station card for radio. */
@@ -887,6 +927,7 @@ final class PanelView extends LinearLayout {
 
     private final Runnable holdFired = () -> {
         swipeTracking = false;   // the finger stayed still: this touch was a hold, not a swipe
+        holdFiredAt = SystemClock.elapsedRealtime();
         Spike.log("pins: the song was held");
         if (controls != null) controls.pinNowPlaying();
     };
