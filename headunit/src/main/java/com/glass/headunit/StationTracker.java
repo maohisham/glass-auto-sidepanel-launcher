@@ -28,6 +28,24 @@ final class StationTracker {
     /** A different media session began: a new station is starting. */
     void newSession(long nowMs) { startChange(nowMs); }
 
+    /** The logo the tracker last saw ("" until one has been seen). */
+    String logo() { return lastLogo; }
+
+    /**
+     * The station and logo saved from before the app restarted. While the same logo shows, the name stays, whatever
+     * song text the player puts in the title; a different logo means another station. Does nothing for an empty name.
+     */
+    void restore(String savedName, String savedLogo) {
+        String n = savedName == null ? "" : savedName.trim();
+        if (n.isEmpty()) return;
+        name = n;
+        pendingUntil = 0;
+        lastTitle = n;
+        stale = "";
+        lastTitleChangeAt = Long.MIN_VALUE / 2;   // not a title that just arrived
+        lastLogo = savedLogo == null ? "" : savedLogo;
+    }
+
     /** The panel tuned this station itself (from a chip or a pin), so its name is known. */
     void expect(String stationName) {
         name = stationName == null ? "" : stationName.trim();

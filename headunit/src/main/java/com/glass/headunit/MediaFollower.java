@@ -31,6 +31,9 @@ final class MediaFollower {
     private MediaController target;
     private MediaControllerCompat compat;   // the support-library view of the same player: the platform one has no shuffle calls
     private String trackKey = "";
+    private String savedStation = "", savedLogo = "";   // what was last written to Settings
+    private Bitmap logoFor;
+    private String logoSig = "";
     private final StationTracker station = new StationTracker();   // the radio station playing, apart from the song text that replaces the title
     private Lyrics lyrics;
     private boolean lyricsLoading;
@@ -151,7 +154,33 @@ final class MediaFollower {
     MediaController controller() { return target; }
 
     /** The panel tuned this station itself (a chip or a pin): its name is known, whatever text the player shows next. */
-    void expectStation(String name) { station.expect(name); }
+    void expectStation(String name) { station.expect(name); rememberStation(); }
+
+    /** The id of the cover now showing, from its pixels (the player's own cover id changes with every song update). "" without a cover. */
+    private String logoNow() {
+        if (cover != logoFor) {
+            logoFor = cover;
+            logoSig = "";
+            if (cover != null && !cover.isRecycled()) {
+                try {
+                    Bitmap small = Bitmap.createScaledBitmap(cover, 8, 8, true);
+                    int[] px = new int[64];
+                    small.getPixels(px, 0, 8, 0, 0, 8, 8);
+                    logoSig = LogoId.of(px);
+                } catch (Exception ignored) { }
+            }
+        }
+        return logoSig;
+    }
+
+    /** Writes the station and its logo to Settings when they changed, so they survive a restart. */
+    private void rememberStation() {
+        String n = station.name(), l = station.logo();
+        if (n.isEmpty() || (n.equals(savedStation) && l.equals(savedLogo))) return;
+        savedStation = n;
+        savedLogo = l;
+        Settings.of(ctx).setRadioStation(n, l);
+    }
 
     /** Follows this player now (used right after the user switches player). */
     void follow(MediaController c) {
@@ -163,6 +192,12 @@ final class MediaFollower {
         detach();
         target = c;
         station.newSession(SystemClock.elapsedRealtime());   // a new player: its first title is its station
+        if (ControlsPolicy.isRadio(c.getPackageName())) {
+            Settings st = Settings.of(ctx);
+            savedStation = st.radioStation();
+            savedLogo = st.radioStationLogo();
+            station.restore(savedStation, savedLogo);   // the station from before a restart, until a different logo or a station change says otherwise
+        }
         c.registerCallback(mirror, handler);
         bindCompat(c, true);
         Spike.log("following " + c.getPackageName());
@@ -275,7 +310,7 @@ final class MediaFollower {
         MediaMetadata m = target.getMetadata();
         String title = m == null ? "" : str(m.getString(MediaMetadata.METADATA_KEY_TITLE));
         String artist = m == null ? "" : str(m.getString(MediaMetadata.METADATA_KEY_ARTIST));
-        if (ControlsPolicy.isRadio(target.getPackageName())) station.onMetadata(title, coverId, SystemClock.elapsedRealtime());
+        if (ControlsPolicy.isRadio(target.getPackageName())) { station.onMetadata(title, logoNow(), SystemClock.elapsedRealtime()); rememberStation(); }
         String key = target.getPackageName() + "|" + title + "|" + artist;
         if (key.equals(trackKey)) return;
         trackKey = key;
@@ -428,7 +463,7 @@ final class MediaFollower {
         boolean shuffleOn = shuffleAvailable && compat != null && compat.getShuffleMode() > 0;
         boolean repeatAvailable = ControlsPolicy.showRepeat(target.getPackageName(), ps == null ? 0 : ps.getActions());
         int repeatMode = repeatAvailable && compat != null ? compat.getRepeatMode() : 0;
-        if (ControlsPolicy.isRadio(target.getPackageName())) station.onMetadata(title, coverId, SystemClock.elapsedRealtime());
+        if (ControlsPolicy.isRadio(target.getPackageName())) { station.onMetadata(title, logoNow(), SystemClock.elapsedRealtime()); rememberStation(); }
         return new NowPlaying(target.getPackageName(), Proxy.label(ctx, target.getPackageName()), title, artist,
                 isPlaying(target), pos, dur, lyrics, lyricsLoading, line, shuffleAvailable, shuffleOn, repeatAvailable, repeatMode, cover, coverId,
                 SeekRule.canSeek(target.getPackageName(), ps == null ? 0 : ps.getActions(), dur), queueTitle(),

@@ -21,6 +21,11 @@ final class Settings {
     void setTextSize(int v) { sp.edit().putInt("textSize", Math.max(0, Math.min(2, v))).apply(); }
 
     /** 0 follow the unit, 1 light, 2 dark, 3 sun (dark from Maghrib to Syuruk). */
+    /** The radio station last seen and its logo's id, kept so the name survives a restart of the app. */
+    String radioStation() { return sp.getString("radioStation", ""); }
+    String radioStationLogo() { return sp.getString("radioStationLogo", ""); }
+    void setRadioStation(String name, String logo) { sp.edit().putString("radioStation", name).putString("radioStationLogo", logo).apply(); }
+
     int theme() {
         // the redesign moves everyone to Auto once; after that the choice is theirs again
         if (ThemeDefault.needsMove(sp.getBoolean("themeMovedToAuto", false))) {

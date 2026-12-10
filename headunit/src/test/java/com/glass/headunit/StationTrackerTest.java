@@ -118,4 +118,65 @@ public class StationTrackerTest {
         t.onMetadata("", "logo1", 5_500);
         assertEquals("Hot FM", t.name());
     }
+
+    @Test
+    public void aSavedNameStaysWhenTheLogoIsTheSameAndTheTitleIsSongText() {
+        StationTracker t = new StationTracker();
+        t.newSession(1_000);
+        t.restore("Hot FM", "logo1");
+        t.onMetadata("Some Song - Some Band", "logo1", 1_500);
+        assertEquals("Hot FM", t.name());
+    }
+
+    @Test
+    public void aSavedNameIsReplacedWhenTheLogoIsDifferent() {
+        StationTracker t = new StationTracker();
+        t.newSession(1_000);
+        t.restore("Hot FM", "logo1");
+        t.onMetadata("Fly FM", "logo2", 1_500);
+        assertEquals("Fly FM", t.name());
+    }
+
+    @Test
+    public void aSavedNameStaysWhenNoLogoIsKnown() {
+        StationTracker t = new StationTracker();
+        t.newSession(1_000);
+        t.restore("Hot FM", "");
+        t.onMetadata("Some Song - Some Band", "", 1_500);
+        assertEquals("Hot FM", t.name());
+    }
+
+    @Test
+    public void aSavedNameYieldsToABufferingStationChange() {
+        StationTracker t = new StationTracker();
+        t.newSession(1_000);
+        t.restore("Hot FM", "logo1");
+        t.onState(6, 30_000);
+        t.onMetadata("Fly FM", "logo1", 30_500);
+        assertEquals("Fly FM", t.name());
+    }
+
+    @Test
+    public void restoringNothingChangesNothing() {
+        StationTracker t = new StationTracker();
+        t.newSession(1_000);
+        t.restore("", "logo1");
+        t.onMetadata("Hot FM", "logo1", 1_500);
+        assertEquals("Hot FM", t.name());
+    }
+
+    @Test
+    public void theLogoIsRemembered() {
+        StationTracker t = new StationTracker();
+        t.onMetadata("Hot FM", "logo1", 1_000);
+        assertEquals("logo1", t.logo());
+    }
+
+    @Test
+    public void aLogoThatKeepsItsIdAcrossSongUpdatesNeverChangesTheStation() {
+        StationTracker t = new StationTracker();
+        t.onMetadata("Hot FM", "logo1", 1_000);
+        for (int i = 1; i <= 5; i++) t.onMetadata("Song " + i, "logo1", 1_000 + i * 20_000);
+        assertEquals("Hot FM", t.name());
+    }
 }
