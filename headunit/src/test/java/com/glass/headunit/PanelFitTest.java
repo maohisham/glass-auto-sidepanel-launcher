@@ -19,9 +19,9 @@ public class PanelFitTest {
 
     @Test
     public void aShortPanelHasSmallerButtons() {
-        assertEquals(48, PanelFit.playDp(true));
+        assertEquals(42, PanelFit.playDp(true));
         assertEquals(60, PanelFit.playDp(false));
-        assertEquals(36, PanelFit.buttonDp(true));
+        assertEquals(34, PanelFit.buttonDp(true));
         assertEquals(40, PanelFit.buttonDp(false));
     }
 
@@ -56,5 +56,22 @@ public class PanelFitTest {
     @Test
     public void theHeaderLeavesTheCardAndTheLyricsTheirRoom() {
         assertEquals(PanelFit.cardMinDp(true) + PanelFit.lyricsMinDp(true), PanelFit.belowHeaderMinDp(true));
+    }
+
+    @Test
+    public void aShortScreenHasASlimmerBottomBar() {
+        assertEquals(52, PanelFit.barDp(true));
+        assertEquals(68, PanelFit.barDp(false));
+        assertTrue(PanelFit.isShortScreen(540));
+        assertFalse(PanelFit.isShortScreen(800));
+        assertFalse(PanelFit.isShortScreen(0));
+    }
+
+    @Test
+    public void aShortPanelKeepsRoomForFourLinesOfLyrics() {
+        // a line is the text (about 1.3 times its size) plus its padding above and below
+        double line = PanelFit.lyricSp(true) * 1.3 + 2 * PanelFit.lyricPadDp(true);
+        assertTrue(PanelFit.lyricsMinDp(true) >= 4 * line);
+        assertEquals(6, PanelFit.lyricPadDp(false));
     }
 }

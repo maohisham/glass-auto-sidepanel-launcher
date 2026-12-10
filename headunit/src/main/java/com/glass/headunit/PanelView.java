@@ -1177,7 +1177,7 @@ final class PanelView extends LinearLayout {
         for (String l : now.lyrics.lines) {
             TextView t = lyricText(PanelFit.lyricSp(shortPanel), false, PanelStyle.dim(dark));
             t.setText(l.isEmpty() ? " " : l);
-            t.setPadding(0, dp(6), 0, dp(6));
+            t.setPadding(0, dp(PanelFit.lyricPadDp(shortPanel)), 0, dp(PanelFit.lyricPadDp(shortPanel)));
             lyricList.addView(t);
             lineViews.add(t);
         }

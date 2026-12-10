@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -24,6 +25,7 @@ final class BottomBar extends LinearLayout {
     private final TabView[] views = new TabView[TABS.length];
     private boolean dark;
     private int accent, widthDp;
+    private boolean compact;   // a short screen: a slimmer bar, so the lyrics get the height
     private Tab active = Tab.MUSIC;
 
     BottomBar(Context ctx, boolean dark, int accent, int panelWidthDp, Consumer<Tab> onTab) {
@@ -52,11 +54,12 @@ final class BottomBar extends LinearLayout {
     }
 
     /** New colours or a new panel width; nothing is redrawn when they are the same as before. */
-    void setStyle(boolean dark, int accent, int panelWidthDp) {
-        if (dark == this.dark && accent == this.accent && panelWidthDp == widthDp) return;
+    void setStyle(boolean dark, int accent, int panelWidthDp, boolean compact) {
+        if (dark == this.dark && accent == this.accent && panelWidthDp == widthDp && compact == this.compact) return;
         this.dark = dark;
         this.accent = accent;
         this.widthDp = panelWidthDp;
+        this.compact = compact;
         apply();
     }
 
@@ -64,7 +67,7 @@ final class BottomBar extends LinearLayout {
 
     private void apply() {
         setBackgroundColor(Palette.card(dark));
-        setMinimumHeight(Glass.dp(getContext(), 68));
+        setMinimumHeight(Glass.dp(getContext(), PanelFit.barDp(compact)));
         boolean labels = BottomBarFit.labelsFit(widthDp);
         for (int i = 0; i < views.length; i++) views[i].style(TABS[i] == active, labels);
     }
@@ -99,13 +102,18 @@ final class BottomBar extends LinearLayout {
             icon.setColor(color);
             label.setTextColor(color);
             label.setVisibility(showLabel ? VISIBLE : GONE);
+            label.setTextSize(compact ? 10f : 11f);
+            int s = Glass.dp(getContext(), compact ? 20 : 24);
+            ViewGroup.LayoutParams ip = icon.getLayoutParams();
+            if (ip != null && ip.height != s) { ip.width = s; ip.height = s; icon.setLayoutParams(ip); }
             GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius(Glass.dp(getContext(), 18));
             pill.setColor(on ? (0x38000000 | (accent & 0x00FFFFFF)) : 0);
             setBackground(pill);
             int m = Glass.dp(getContext(), 3);
             LayoutParams lp = (LayoutParams) getLayoutParams();
-            if (lp != null) { lp.setMargins(m, Glass.dp(getContext(), 8), m, Glass.dp(getContext(), 8)); setLayoutParams(lp); }
+            int v = Glass.dp(getContext(), compact ? 4 : 8);
+            if (lp != null) { lp.setMargins(m, v, m, v); setLayoutParams(lp); }
         }
     }
 

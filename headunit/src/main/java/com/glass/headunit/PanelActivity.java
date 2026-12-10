@@ -46,7 +46,7 @@ public class PanelActivity extends Activity {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             panel.tick();
-            bar.setStyle(panel.isDark(), panel.accent(), getResources().getConfiguration().screenWidthDp);   // the accent follows the cover
+            bar.setStyle(panel.isDark(), panel.accent(), getResources().getConfiguration().screenWidthDp, PanelFit.isShortScreen(getResources().getConfiguration().screenHeightDp));   // the accent follows the cover
             // a speed that stops being refreshed (GPS lost its fix) turns to dashes rather than staying frozen
             if (!demo && SpeedFormat.isStale(lastSpeedAt, System.currentTimeMillis())) panel.showSpeed(0f, false);
             if (prayerScreen != null) prayerScreen.tick();
@@ -118,7 +118,7 @@ public class PanelActivity extends Activity {
         panel.setStyle(PanelMode.forWidthDp(c.screenWidthDp), s.textSize(), s.lyricsSize(), dark);
         panel.setSwipeEnabled(s.swipeTrack());
         getWindow().getDecorView().setBackgroundColor(PanelStyle.bg(dark));
-        if (bar != null) bar.setStyle(dark, panel.accent(), c.screenWidthDp);
+        if (bar != null) bar.setStyle(dark, panel.accent(), c.screenWidthDp, PanelFit.isShortScreen(c.screenHeightDp));
     }
 
     /** New prayer and weather data: kept for the start summary, and Syuruk and Maghrib saved for the Sun theme. */
