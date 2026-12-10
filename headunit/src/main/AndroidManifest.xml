@@ -85,22 +85,22 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
-            android:label="Glass Panel settings" />
+            android:label="Auto Panel Launcher settings" />
 
         <activity
             android:name=".WizardActivity"
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
-            android:label="Glass Panel setup" />
+            android:label="Auto Panel Launcher setup" />
 
-        <!-- "Glass Panel" in the Share menu: pins a shared playlist or album link to Quick picks. -->
+        <!-- "Auto Panel Launcher" in the Share menu: pins a shared playlist or album link to Quick picks. -->
         <activity
             android:name=".ShareToPinActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:label="Glass Panel">
+            android:label="Auto Panel Launcher">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -116,12 +116,12 @@
         <activity
             android:name=".LogActivity"
             android:exported="true"
-            android:label="Glass Panel log" />
+            android:label="Auto Panel Launcher log" />
 
         <activity
             android:name=".SplitProbeActivity"
             android:exported="true"
-            android:label="Glass Panel split-screen test" />
+            android:label="Auto Panel Launcher split-screen test" />
 
         <!-- The window helper: presses split-screen and drags the divider. The user turns it on by hand in Accessibility settings. -->
         <service

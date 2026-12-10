@@ -152,7 +152,7 @@ public class SettingsActivity extends Activity {
     private boolean darkTheme;
 
     /**
-     * "Use my own picture": Glass Panel's own chooser of the unit's photos (it needs only the photo permission, so it
+     * "Use my own picture": Auto Panel Launcher's own chooser of the unit's photos (it needs only the photo permission, so it
      * works where the unit's gallery hands back a link other apps may not open). Without the permission it asks first;
      * refused, the unit's own picker opens instead.
      */

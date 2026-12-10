@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
- * Glass Panel's own photo chooser for the car picture: the unit's pictures, newest first, straight from Android's photo
+ * Auto Panel Launcher's own photo chooser for the car picture: the unit's pictures, newest first, straight from Android's photo
  * library. It needs only the photo permission, so it works where a unit's gallery hands back a link no other app may
  * open (the Eonon). "Other apps…" still opens the unit's own picker.
  */
@@ -45,7 +45,7 @@ final class PhotoChooser {
 
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(new GlassBackground(dark));
+        root.setBackgroundColor(Palette.bg(dark));
         int pad = Glass.dp(a, 16);
         root.setPadding(pad, pad, pad, pad);
 
@@ -93,7 +93,7 @@ final class PhotoChooser {
                 iv.setLayoutParams(new GridView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(cell * 3 / 4, Glass.dp(a, 80))));
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 iv.setClipToOutline(true);
-                iv.setBackground(Glass.button(a, dark, false, false, 10));
+                iv.setBackground(Cards.card(a, dark));
                 final long id = ids.get(i);
                 iv.setTag(id);
                 Bitmap b = thumbs.get(id);

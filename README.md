@@ -1,4 +1,4 @@
-# Glass Panel
+# Auto Panel Launcher
 
 A side panel for Android car head units. It sits beside Google Maps or Waze in split-screen and keeps everything else you glance at while driving on one big, easy-to-tap screen:
 
@@ -8,7 +8,7 @@ A side panel for Android car head units. It sits beside Google Maps or Waze in s
 - your driving score and speed.
 
 <p align="center">
-  <img src="docs/screenshots/panel-map.png" alt="Glass Panel beside Google Maps, showing a song with its lyrics" width="900">
+  <img src="docs/screenshots/panel-map.png" alt="Auto Panel Launcher beside Google Maps, showing a song with its lyrics" width="900">
 </p>
 
 It's built for Malaysian roads and runs on Android 12 or newer. In daily use on a **Carlinkit Ultra 2** and an **Eonon UX7ST**.
@@ -23,7 +23,7 @@ It's built for Malaysian roads and runs on Android 12 or newer. In daily use on 
   - Swipe the song to skip.
   - Shuffle and repeat are remembered for each player.
 - **Switching players:** tap the small app chip on the player card to open that player's own app, choose what to play there, and press Back. Tap the song to open **Choose music**, which starts with your **Quick picks**: playlists and radio stations you pinned.
-  - To pin something, hold the song for a second, or share a YouTube Music or Spotify playlist to Glass Panel.
+  - To pin something, hold the song for a second, or share a YouTube Music or Spotify playlist to Auto Panel Launcher.
   - **Recent** and **Search** sit underneath the Quick picks.
 - **Auto-play:** starts the last player when the car starts.
 
@@ -72,7 +72,7 @@ It's built for Malaysian roads and runs on Android 12 or newer. In daily use on 
 
 ## Home Assistant
 
-Glass Panel can send each car to your Home Assistant:
+Auto Panel Launcher can send each car to your Home Assistant:
 
 - when it starts and stops, with its position on the map while driving;
 - each drive's score, distance and fuel cost;
@@ -105,18 +105,18 @@ Each release has the same signature, so a newer one installs over an older one w
 
 ### 3. Turn things on
 
-Open Glass Panel, then **Settings → Setup**. The checklist shows what's still missing, and its **Allow** buttons go straight to the right page:
+Open Auto Panel Launcher, then **Settings → Setup**. The checklist shows what's still missing, and its **Allow** buttons go straight to the right page:
 
 1. **Media access** (notification access): needed to show what's playing and the lyrics.
 2. **Location:** prayer times, weather and the speed follow the car.
 3. **Display over other apps:** only for the floating bubbles.
-4. **Window helper** (Accessibility → Glass Panel): splits the screen by itself at start-up, and opens Android Auto full screen.
+4. **Window helper** (Accessibility → Auto Panel Launcher): splits the screen by itself at start-up, and opens Android Auto full screen.
 
 ### 4. Keep it running
 
 Many head units close apps when the car is switched off, and Android then switches the window helper off as well. If the helper keeps turning itself off:
 
-- add Glass Panel to the unit's keep-alive or auto-start list, if it has one;
+- add Auto Panel Launcher to the unit's keep-alive or auto-start list, if it has one;
 - set its battery use to **Unrestricted** (App info → Battery).
 
 After a car start, **Settings → Setup → Open the log** shows why the app last stopped.
@@ -127,7 +127,7 @@ Download the newer APK and install it the same way. There's no need to uninstall
 
 ## Privacy
 
-Glass Panel has no account and no analytics. It contacts these services only:
+Auto Panel Launcher has no account and no analytics. It contacts these services only:
 
 | For | Service | What's sent |
 |---|---|---|

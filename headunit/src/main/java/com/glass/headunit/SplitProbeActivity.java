@@ -51,7 +51,7 @@ public class SplitProbeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        status.setText(SplitHelperService.isRunning() ? "Window helper: on" : "Window helper: OFF. Turn on Glass Panel in the accessibility settings first.");
+        status.setText(SplitHelperService.isRunning() ? "Window helper: on" : "Window helper: OFF. Turn on Auto Panel Launcher in the accessibility settings first.");
     }
 
     private interface WithHelper { void run(SplitHelperService h); }

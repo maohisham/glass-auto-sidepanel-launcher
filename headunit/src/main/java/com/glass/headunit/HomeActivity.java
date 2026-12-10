@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 
 /**
- * What the Home button starts when Glass Panel is the unit's home app. It has no screen: it starts the panel and
+ * What the Home button starts when Auto Panel Launcher is the unit's home app. It has no screen: it starts the panel and
  * closes at once. The panel must not be started through the Home entry itself, because a task started that way is a
  * home-type task, which is left out of Recents and cannot be one half of a split-screen. Started from here, the panel
  * is an ordinary app: the unit's own split feature can pick it, and it opens the map beside itself as usual.
