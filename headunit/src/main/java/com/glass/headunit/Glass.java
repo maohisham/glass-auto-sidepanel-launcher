@@ -19,6 +19,20 @@ final class Glass {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()));
     }
 
+    /** The play button: a solid accent circle, a little darker while pressed. */
+    static Drawable solidAccent(Context c, boolean dark) {
+        int a = PanelStyle.accent(dark);
+        GradientDrawable pressed = new GradientDrawable(), normal = new GradientDrawable();
+        pressed.setShape(GradientDrawable.OVAL);
+        pressed.setColor(0xFF000000 | ((((a >> 16) & 0xFF) * 85 / 100) << 16) | ((((a >> 8) & 0xFF) * 85 / 100) << 8) | ((a & 0xFF) * 85 / 100));
+        normal.setShape(GradientDrawable.OVAL);
+        normal.setColor(0xFF000000 | (a & 0x00FFFFFF));
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        s.addState(new int[]{}, normal);
+        return s;
+    }
+
     /** A glass background: a circle or a rounded rectangle, plain or tinted with the accent (for the main or switched-on button). */
     static Drawable button(Context c, boolean dark, boolean circle, boolean accent, float radiusDp) {
         StateListDrawable s = new StateListDrawable();

@@ -54,8 +54,13 @@ final class IconView extends View {
 
     void setStyle(Style s) {
         style = s;
-        setBackground(Glass.button(getContext(), dark, true, s != Style.NORMAL, 0));
         int color = s == Style.ON ? PanelStyle.accent(dark) : PanelStyle.fg(dark);
+        if (s == Style.MAIN) {
+            setBackground(Glass.solidAccent(getContext(), dark));
+            color = Accent.onAccent(PanelStyle.accent(dark));   // the icon on a solid accent
+        } else {
+            setBackground(Glass.button(getContext(), dark, true, s != Style.NORMAL, 0));
+        }
         fill.setColor(color);
         stroke.setColor(color);
         invalidate();

@@ -406,9 +406,11 @@ final class PanelView extends LinearLayout {
         banners.setOrientation(VERTICAL);
         headerBlock.addView(banners);
 
+        // the player card: song, lyrics, progress, then the buttons
         nowBox = new LinearLayout(getContext());
         nowBox.setOrientation(VERTICAL);
-        nowBox.setPadding(0, dp(8), 0, 0);
+        nowBox.setPadding(dp(14), dp(14), dp(14), dp(10));
+        Cards.apply(nowBox, dark);
         title = text(17, true, fg);
         title.setMaxLines(1);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -429,13 +431,28 @@ final class PanelView extends LinearLayout {
         songRow.addView(words, wl);
         nowBox.addView(songRow);
 
-        // second row: shuffle, elapsed, bar with a knob, length, repeat
+        scroll = new ScrollView(getContext());
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalFadingEdgeEnabled(true);   // the lyrics fade out at the top and bottom of the card
+        scroll.setFadingEdgeLength(dp(36));
+        lyricList = new LinearLayout(getContext());
+        lyricList.setOrientation(VERTICAL);
+        scroll.addView(lyricList);
+        LayoutParams scrollLp = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollLp.topMargin = dp(6);
+        nowBox.addView(scroll, scrollLp);
+
+        bigText = text(26, true, fg);
+        bigText.setGravity(Gravity.CENTER);
+        nowBox.addView(bigText, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // second row: elapsed, bar with a knob, length
         progRow = new LinearLayout(getContext());
         progRow.setOrientation(HORIZONTAL);
         progRow.setGravity(Gravity.CENTER_VERTICAL);
-        progRow.setPadding(0, dp(6), 0, 0);
-        shuffleBtn = icon(Icon.SHUFFLE, "Shuffle", 36, IconView.Style.NORMAL, () -> { if (controls != null) controls.toggleShuffle(); });
-        repeatBtn = icon(Icon.REPEAT, "Repeat off", 36, IconView.Style.NORMAL, () -> { if (controls != null) controls.toggleRepeat(); });
+        progRow.setPadding(0, dp(8), 0, 0);
+        shuffleBtn = icon(Icon.SHUFFLE, "Shuffle", 40, IconView.Style.NORMAL, () -> { if (controls != null) controls.toggleShuffle(); });
+        repeatBtn = icon(Icon.REPEAT, "Repeat off", 40, IconView.Style.NORMAL, () -> { if (controls != null) controls.toggleRepeat(); });
         elapsedText = text(12, false, dim);
         durationText = text(12, false, dim);
         mediaBar = new BarView(getContext(), dark, true);
@@ -448,12 +465,7 @@ final class PanelView extends LinearLayout {
         barLp.rightMargin = dp(8);
         barBox.addView(mediaBar, barLp);
         barBox.addView(durationText);
-        progRow.addView(shuffleBtn);
-        LayoutParams bb = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        bb.leftMargin = dp(8);
-        bb.rightMargin = dp(8);
-        progRow.addView(barBox, bb);
-        progRow.addView(repeatBtn);
+        progRow.addView(barBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         nowBox.addView(progRow);
 
         // previous, play or pause, next: at the right end of the song row when there is room, else on a line of their own
@@ -462,24 +474,19 @@ final class PanelView extends LinearLayout {
         mediaRow.setOrientation(HORIZONTAL);
         mediaRow.setGravity(Gravity.CENTER);
         prevBtn = icon(Icon.PREV, "Previous", 44, IconView.Style.NORMAL, () -> { if (controls != null) controls.previous(); });
-        mainBtn = icon(Icon.PLAY, "Play", 52, IconView.Style.MAIN, () -> { if (controls != null) { if (now.playing) controls.pause(); else controls.play(); } });
+        mainBtn = icon(Icon.PLAY, "Play", 60, IconView.Style.MAIN, () -> { if (controls != null) { if (now.playing) controls.pause(); else controls.play(); } });
         nextBtn = icon(Icon.NEXT, "Next", 44, IconView.Style.NORMAL, () -> { if (controls != null) controls.next(); });
+        mediaRow.addView(shuffleBtn);
+        mediaRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
         mediaRow.addView(prevBtn);
-        mediaRow.addView(mainBtn, gapped(6));
-        mediaRow.addView(nextBtn, gapped(6));
+        mediaRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
+        mediaRow.addView(mainBtn);
+        mediaRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
+        mediaRow.addView(nextBtn);
+        mediaRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
+        mediaRow.addView(repeatBtn);
 
-        headerBlock.addView(nowBox);
-
-        scroll = new ScrollView(getContext());
-        scroll.setVerticalScrollBarEnabled(false);
-        lyricList = new LinearLayout(getContext());
-        lyricList.setOrientation(VERTICAL);
-        scroll.addView(lyricList);
-        addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
-
-        bigText = text(26, true, fg);
-        bigText.setGravity(Gravity.CENTER);
-        addView(bigText, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        addView(nowBox, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         // radio has no lyrics: the station's picture, name and song info use that space instead
         boolean compact = mode == PanelMode.COMPACT;
@@ -755,9 +762,9 @@ final class PanelView extends LinearLayout {
         shuffleBtn.setContentDescription(now.shuffleOn ? "Shuffle on" : "Shuffle off");
         mediaRow.setVisibility(idle ? GONE : VISIBLE);
         // the bar keeps its room (INVISIBLE) when only shuffle or repeat is offered, so those stay at the two ends
-        progRow.setVisibility(showShuffle || showRepeat || showProgress ? VISIBLE : GONE);
+        progRow.setVisibility(showProgress ? VISIBLE : GONE);
         mediaBar.setSeekable(now.seekable && showProgress, this::onSeek);
-        barBox.setVisibility(showProgress ? VISIBLE : INVISIBLE);
+        barBox.setVisibility(VISIBLE);
         if (idle) {
             title.setText("Nothing playing");
             artist.setText("");
@@ -778,16 +785,14 @@ final class PanelView extends LinearLayout {
         bindProgress();
     }
 
-    /** Where the previous, play and next buttons live: under the station card for radio, at the right of the song row when it is wide enough, else on their own line. */
+    /** Where the buttons live: at the bottom of the player card, or under the station card for radio. */
     private void placeControls(boolean radio) {
-        boolean beside = MediaLayout.buttonsBesideSong(getResources().getConfiguration().screenWidthDp);
-        ViewGroup want = radio ? radioArea : beside ? songRow : nowBox;
+        ViewGroup want = radio ? radioArea : nowBox;
         if (mediaRow.getParent() == want) return;
         if (mediaRow.getParent() != null) ((ViewGroup) mediaRow.getParent()).removeView(mediaRow);
-        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        if (radio) { lp.width = LayoutParams.MATCH_PARENT; lp.topMargin = dp(16); radioArea.addView(mediaRow, lp); }
-        else if (beside) { lp.leftMargin = dp(6); songRow.addView(mediaRow, lp); }
-        else { lp.width = LayoutParams.MATCH_PARENT; lp.topMargin = dp(6); nowBox.addView(mediaRow, 1, lp); }
+        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(radio ? 16 : 10);
+        want.addView(mediaRow, lp);
     }
 
     /** The song's bar moves between updates: the position we were told plus the time since, while it plays. */
@@ -933,6 +938,13 @@ final class PanelView extends LinearLayout {
         bigText.setVisibility(!idle && !haveLyrics ? VISIBLE : GONE);
         idleScroll().setVisibility(idle ? VISIBLE : GONE);
         nowBox.setVisibility(VISIBLE);
+        LayoutParams cardLp = (LayoutParams) nowBox.getLayoutParams();
+        boolean fill = !idle;   // a song plays: the card takes the height, the lyrics inside it scroll
+        if (cardLp != null && (fill != (cardLp.weight > 0f))) {
+            cardLp.height = fill ? 0 : LayoutParams.WRAP_CONTENT;
+            cardLp.weight = fill ? 1f : 0f;
+            nowBox.setLayoutParams(cardLp);
+        }
         applySky(idle);
         if (idle) {
             title.setVisibility(VISIBLE);
@@ -1016,6 +1028,6 @@ final class PanelView extends LinearLayout {
             t.setTextColor(lit ? fg : dim);
         }
         final View target = headerLit || idx < 0 ? header : lineViews.get(idx);
-        scroll.post(() -> scroll.smoothScrollTo(0, Math.max(0, target.getTop() - (scroll.getHeight() - target.getHeight()) / 2)));
+        scroll.post(() -> scroll.smoothScrollTo(0, LyricFocus.scrollFor(target.getTop(), target.getHeight(), scroll.getHeight(), lyricList.getHeight())));
     }
 }
