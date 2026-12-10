@@ -22,7 +22,8 @@ public class PanelActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private PanelView panel;
-    private android.widget.FrameLayout root;
+    private android.widget.FrameLayout root;   // the panel and the screens laid over it
+    private BottomBar bar;
     private NowPlaying lastNow;   // what the panel shows now, for pinning it
     private PlayerPicker picker;
     private AppsGrid appsGrid;
@@ -45,6 +46,7 @@ public class PanelActivity extends Activity {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             panel.tick();
+            bar.setStyle(panel.isDark(), panel.accent(), getResources().getConfiguration().screenWidthDp);   // the accent follows the cover
             // a speed that stops being refreshed (GPS lost its fix) turns to dashes rather than staying frozen
             if (!demo && SpeedFormat.isStale(lastSpeedAt, System.currentTimeMillis())) panel.showSpeed(0f, false);
             if (prayerScreen != null) prayerScreen.tick();
@@ -94,7 +96,12 @@ public class PanelActivity extends Activity {
         panel.setOnSearch(this::searchNearby, () -> breakDismissed = TripHelper.breakSlot(DriveRecorder.drivingSince(), System.currentTimeMillis(), -1));
         root = new android.widget.FrameLayout(this);
         root.addView(panel, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        setContentView(root);
+        bar = new BottomBar(this, panel.isDark(), panel.accent(), getResources().getConfiguration().screenWidthDp, this::onTab);
+        android.widget.LinearLayout content = new android.widget.LinearLayout(this);
+        content.setOrientation(android.widget.LinearLayout.VERTICAL);
+        content.addView(root, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        content.addView(bar, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        setContentView(content);
         if (!demo && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED
                 && checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
@@ -111,6 +118,7 @@ public class PanelActivity extends Activity {
         panel.setSwipeEnabled(s.swipeTrack());
         panel.setOnApps(s.homeLauncher() ? this::showApps : null);
         getWindow().getDecorView().setBackgroundColor(PanelStyle.bg(dark));
+        if (bar != null) bar.setStyle(dark, panel.accent(), c.screenWidthDp);
     }
 
     /** New prayer and weather data: kept for the start summary, and Syuruk and Maghrib saved for the Sun theme. */
@@ -370,6 +378,7 @@ public class PanelActivity extends Activity {
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         picker = new PlayerPicker(this, follower, Themes.dark(this, night), this::hidePicker);
         root.addView(picker, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        syncBar();
     }
 
     private void showApps() {
@@ -378,12 +387,14 @@ public class PanelActivity extends Activity {
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         appsGrid = new AppsGrid(this, Themes.dark(this, night), this::hideApps);
         root.addView(appsGrid, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        syncBar();
     }
 
     private void hideApps() {
         if (appsGrid == null) return;
         root.removeView(appsGrid);
         appsGrid = null;
+        syncBar();
     }
 
     private void showWeather() {
@@ -391,12 +402,14 @@ public class PanelActivity extends Activity {
         Weather.Data w = panel.weather();
         weatherScreen = new WeatherScreen(this, panel.isDark(), panel.textSize(), panel.mode(), w == null ? "" : w.city, forecast, this::hideWeather);
         root.addView(weatherScreen, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        syncBar();
     }
 
     private void hideWeather() {
         if (weatherScreen == null) return;
         root.removeView(weatherScreen);
         weatherScreen = null;
+        syncBar();
     }
 
     private void showDrive() {
@@ -404,12 +417,14 @@ public class PanelActivity extends Activity {
         driveScreen = new DriveScreen(this, panel.isDark(), panel.textSize(), panel.mode(),
                 demo ? DemoData::drives : () -> DriveLog.all(this), this::hideDrive);
         root.addView(driveScreen, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        syncBar();
     }
 
     private void hideDrive() {
         if (driveScreen == null) return;
         root.removeView(driveScreen);
         driveScreen = null;
+        syncBar();
     }
 
     /** For the demo only: a made-up ten-minute trip so the score screen has something to show. */
@@ -424,18 +439,62 @@ public class PanelActivity extends Activity {
         if (prayerScreen != null || panel.prayer() == null) return;
         prayerScreen = new PrayerScreen(this, panel.isDark(), panel.textSize(), panel.mode(), panel.prayer(), panel.weather(), this::hidePrayer);
         root.addView(prayerScreen, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        syncBar();
     }
 
     private void hidePrayer() {
         if (prayerScreen == null) return;
         root.removeView(prayerScreen);
         prayerScreen = null;
+        syncBar();
     }
 
     private void hidePicker() {
         if (picker == null) return;
         root.removeView(picker);
         picker = null;
+        syncBar();
+    }
+
+    /** The screen showing now: the topmost overlay, in the order Back closes them, else the main screen. */
+    private Screen currentScreen() {
+        if (weatherScreen != null) return Screen.WEATHER;
+        if (driveScreen != null) return Screen.DRIVE;
+        if (prayerScreen != null) return Screen.PRAYER;
+        if (picker != null) return Screen.PICKER;
+        if (appsGrid != null) return Screen.APPS;
+        return Screen.MAIN;
+    }
+
+    /** Lights the bottom bar's tab for the screen showing. */
+    private void syncBar() {
+        if (bar != null) bar.setActive(TabPolicy.tabFor(currentScreen()));
+    }
+
+    /** Closes every screen laid over the panel, then opens the one asked for (MAIN opens none). */
+    private void navigate(Screen target) {
+        hideWeather();
+        hideDrive();
+        hidePrayer();
+        hidePicker();
+        hideApps();
+        switch (target) {
+            case DRIVE: showDrive(); break;
+            case PRAYER:
+                showPrayer();
+                if (prayerScreen == null) android.widget.Toast.makeText(this, "Prayer times are not loaded yet", android.widget.Toast.LENGTH_SHORT).show();
+                break;
+            case WEATHER: showWeather(); break;
+            case APPS: showApps(); break;
+            default: break;
+        }
+        syncBar();
+    }
+
+    /** A bottom bar tab was tapped. Tapping the tab of the screen already showing goes back to the main screen. */
+    private void onTab(Tab t) {
+        if (t != Tab.MUSIC && TabPolicy.tabFor(currentScreen()) == t) navigate(Screen.MAIN);
+        else navigate(TabPolicy.screenFor(t));
     }
 
     @Override

@@ -128,6 +128,14 @@ final class Icons {
                 c.drawPath(p, stroke);
                 break;
             }
+            case MOON: {   // a crescent: a disc with a smaller disc taken out of one side
+                Path moon = new Path(), bite = new Path();
+                moon.addCircle(12f, 12f, 8f, Path.Direction.CW);
+                bite.addCircle(16f, 9f, 6.5f, Path.Direction.CW);
+                moon.op(bite, Path.Op.DIFFERENCE);
+                c.drawPath(moon, fill);
+                break;
+            }
             case HOME: {   // a house: roof and walls with a door
                 Path p = new Path();
                 p.moveTo(3.5f, 11.5f); p.lineTo(12, 4); p.lineTo(20.5f, 11.5f);
