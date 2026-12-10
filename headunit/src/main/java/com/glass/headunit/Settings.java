@@ -21,7 +21,14 @@ final class Settings {
     void setTextSize(int v) { sp.edit().putInt("textSize", Math.max(0, Math.min(2, v))).apply(); }
 
     /** 0 follow the unit, 1 light, 2 dark, 3 sun (dark from Maghrib to Syuruk). */
-    int theme() { return sp.contains("theme") ? sp.getInt("theme", 0) : ThemeDefault.initial(wizardDone()); }
+    int theme() {
+        // the redesign moves everyone to Auto once; after that the choice is theirs again
+        if (ThemeDefault.needsMove(sp.getBoolean("themeMovedToAuto", false))) {
+            sp.edit().putInt("theme", ThemeDefault.AUTO).putBoolean("themeMovedToAuto", true).apply();
+            return ThemeDefault.AUTO;
+        }
+        return sp.getInt("theme", ThemeDefault.AUTO);
+    }
     void setTheme(int v) { sp.edit().putInt("theme", Math.max(0, Math.min(3, v))).apply(); }
 
     /** The last known Syuruk and Maghrib, in minutes since midnight, for the Sun theme; -1 while unknown. */
