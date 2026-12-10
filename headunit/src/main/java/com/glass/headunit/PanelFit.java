@@ -22,4 +22,20 @@ final class PanelFit {
     static int cardMinDp(boolean shortPanel) {
         return shortPanel ? 16 + 40 + 24 + playDp(true) + 8 : 24 + 31 + 48 + 28 + playDp(false) + 14;
     }
+
+    /** Room the lyrics always keep on a short panel: about three lines. A tall panel has plenty without a floor. */
+    static int lyricsMinDp(boolean shortPanel) { return shortPanel ? 76 : 0; }
+
+    /** What the card plus the lyrics need below the top part of the panel. */
+    static int belowHeaderMinDp(boolean shortPanel) { return cardMinDp(shortPanel) + lyricsMinDp(shortPanel); }
+
+    /** How far the lyrics fade at the top and bottom edges. */
+    static int fadeDp(boolean shortPanel) { return shortPanel ? 12 : 36; }
+
+    /** The speed's size in sp. */
+    static int speedSp(boolean shortPanel) { return shortPanel ? 24 : 30; }
+
+    /** The current lyric line's size, and the other lines', in sp (before the user's text size). */
+    static int lyricLitSp(boolean shortPanel) { return shortPanel ? 21 : 26; }
+    static int lyricSp(boolean shortPanel) { return shortPanel ? 16 : 18; }
 }

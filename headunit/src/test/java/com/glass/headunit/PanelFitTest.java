@@ -31,4 +31,30 @@ public class PanelFitTest {
         assertTrue(PanelFit.cardMinDp(true) <= 190);
         assertTrue(PanelFit.cardMinDp(false) >= PanelFit.cardMinDp(true));
     }
+
+    @Test
+    public void aShortPanelKeepsRoomForAboutThreeLinesOfLyrics() {
+        assertTrue(PanelFit.lyricsMinDp(true) >= 72);
+        assertEquals(0, PanelFit.lyricsMinDp(false));
+    }
+
+    @Test
+    public void theFadeIsSmallEnoughNotToHideShortLyrics() {
+        // the fade at each edge must leave the middle of a three-line window readable
+        assertTrue(PanelFit.fadeDp(true) * 2 < PanelFit.lyricsMinDp(true) / 2);
+        assertEquals(36, PanelFit.fadeDp(false));
+    }
+
+    @Test
+    public void aShortPanelUsesASmallerSpeedAndLyrics() {
+        assertEquals(24, PanelFit.speedSp(true));
+        assertEquals(30, PanelFit.speedSp(false));
+        assertTrue(PanelFit.lyricLitSp(true) < PanelFit.lyricLitSp(false));
+        assertTrue(PanelFit.lyricSp(true) < PanelFit.lyricSp(false));
+    }
+
+    @Test
+    public void theHeaderLeavesTheCardAndTheLyricsTheirRoom() {
+        assertEquals(PanelFit.cardMinDp(true) + PanelFit.lyricsMinDp(true), PanelFit.belowHeaderMinDp(true));
+    }
 }

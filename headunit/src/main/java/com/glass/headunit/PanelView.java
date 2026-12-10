@@ -366,7 +366,8 @@ final class PanelView extends LinearLayout {
         litLine = -2;
         setOrientation(VERTICAL);
         int pad = dp(mode == PanelMode.COMPACT ? 12 : 20);
-        setPadding(pad, pad, pad, pad);
+        int vpad = shortPanel ? dp(8) : pad;   // a short panel keeps its height for the lyrics
+        setPadding(pad, vpad, pad, vpad);
         skyShown = "";
         setBackground(new android.graphics.drawable.ColorDrawable(Palette.bg(dark)));
         int fg = PanelStyle.fg(dark), dim = PanelStyle.dim(dark), accent = PanelStyle.accent(dark);
@@ -377,7 +378,7 @@ final class PanelView extends LinearLayout {
         headerScroll = new MaxHeightScrollView(getContext());
         headerScroll.setVerticalScrollBarEnabled(false);
         headerScroll.addView(headerBlock);
-        headerScroll.setMaxHeightPx(HeaderCap.maxPx(getHeight(), dp(PanelFit.cardMinDp(shortPanel))));
+        headerScroll.setMaxHeightPx(HeaderCap.maxPx(getHeight(), dp(PanelFit.belowHeaderMinDp(shortPanel))));
         addView(headerScroll, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         // top row: the three round shortcuts (the driving score chip joins them on the right)
@@ -406,9 +407,9 @@ final class PanelView extends LinearLayout {
         scoreChip = null;
         speedChip = null;
         if (scoreEnabled) {
-            speedChip = text(30, true, fg);
+            speedChip = text(PanelFit.speedSp(shortPanel), true, fg);
             speedChip.setGravity(Gravity.CENTER);
-            speedChip.setPadding(dp(4), dp(10), dp(4), dp(10));   // plain text: it is not a button
+            speedChip.setPadding(dp(4), dp(shortPanel ? 2 : 10), dp(4), dp(shortPanel ? 2 : 10));   // plain text: it is not a button
             speedChip.setContentDescription("Current speed");
             LayoutParams sp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
             sp.rightMargin = dp(6);
@@ -416,7 +417,7 @@ final class PanelView extends LinearLayout {
             if (scoreRow == topRow) topRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));   // speed on the left, Score on the right
             scoreChip = text(16, true, dim);
             scoreChip.setGravity(Gravity.CENTER);
-            scoreChip.setPadding(dp(16), dp(10), dp(16), dp(10));
+            scoreChip.setPadding(dp(16), dp(shortPanel ? 6 : 10), dp(16), dp(shortPanel ? 6 : 10));
             scoreChip.setBackground(Glass.button(getContext(), dark, false, false, 22));
             scoreChip.setClickable(true);
             scoreChip.setContentDescription("Open the driving score");
@@ -555,7 +556,7 @@ final class PanelView extends LinearLayout {
         scroll = new ScrollView(getContext());
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setVerticalFadingEdgeEnabled(true);   // the lyrics fade out at the top and bottom of the card
-        scroll.setFadingEdgeLength(dp(36));
+        scroll.setFadingEdgeLength(dp(PanelFit.fadeDp(shortPanel)));
         lyricList = new LinearLayout(getContext());
         lyricList.setOrientation(VERTICAL);
         scroll.addView(lyricList);
@@ -862,7 +863,7 @@ final class PanelView extends LinearLayout {
         super.onSizeChanged(w, h, oldw, oldh);
         boolean s = PanelFit.isShort(Math.round(h / getResources().getDisplayMetrics().density));
         if (s != shortPanel) { shortPanel = s; post(this::build); return; }   // a short panel: the compact player, so its buttons fit
-        if (headerScroll != null) headerScroll.setMaxHeightPx(HeaderCap.maxPx(h, dp(PanelFit.cardMinDp(shortPanel))));
+        if (headerScroll != null) headerScroll.setMaxHeightPx(HeaderCap.maxPx(h, dp(PanelFit.belowHeaderMinDp(shortPanel))));
     }
 
     boolean mapsInstalled() {
@@ -1174,7 +1175,7 @@ final class PanelView extends LinearLayout {
         header.setPadding(0, dp(8), 0, dp(16));
         lyricList.addView(header);
         for (String l : now.lyrics.lines) {
-            TextView t = lyricText(18, false, PanelStyle.dim(dark));
+            TextView t = lyricText(PanelFit.lyricSp(shortPanel), false, PanelStyle.dim(dark));
             t.setText(l.isEmpty() ? " " : l);
             t.setPadding(0, dp(6), 0, dp(6));
             lyricList.addView(t);
@@ -1195,7 +1196,7 @@ final class PanelView extends LinearLayout {
         for (int i = 0; i < lineViews.size(); i++) {
             TextView t = lineViews.get(i);
             boolean lit = !headerLit && i == idx;
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, lyricSp(lit ? 26 : 18));
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, lyricSp(lit ? PanelFit.lyricLitSp(shortPanel) : PanelFit.lyricSp(shortPanel)));
             t.setTypeface(Typeface.DEFAULT, lit ? Typeface.BOLD : Typeface.NORMAL);
             t.setTextColor(lit ? fg : dim);
         }
