@@ -88,7 +88,6 @@ public class PanelActivity extends Activity {
         panel = new PanelView(this);
         panel.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> publishBounds());
         applyStyle(getResources().getConfiguration());
-        panel.setOnSettings(this::openSettings);
         panel.setOnPlayer(this::showPicker);
         panel.setOnPrayer(this::showPrayer);
         panel.setOnDrive(this::showDrive);
@@ -116,7 +115,6 @@ public class PanelActivity extends Activity {
         panel.setStyle(PanelMode.forWidthDp(c.screenWidthDp), s.textSize(), s.lyricsSize(), dark);
         panel.setClock(s.showClock(), s.clockMode());
         panel.setSwipeEnabled(s.swipeTrack());
-        panel.setOnApps(s.homeLauncher() ? this::showApps : null);
         getWindow().getDecorView().setBackgroundColor(PanelStyle.bg(dark));
         if (bar != null) bar.setStyle(dark, panel.accent(), c.screenWidthDp);
     }
@@ -386,8 +384,22 @@ public class PanelActivity extends Activity {
         Settings s = Settings.of(this);
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         appsGrid = new AppsGrid(this, Themes.dark(this, night), this::hideApps);
+        appsGrid.setShortcuts(frontShortcuts(), java.util.Collections.singletonList(
+                new AppsGrid.Shortcut(ShortcutTiles.Id.SETTINGS, "Settings", null, this::openSettings)));
         root.addView(appsGrid, new android.widget.FrameLayout.LayoutParams(-1, -1));
         syncBar();
+    }
+
+    /** The map app and Android Auto tiles, in the order ShortcutTiles gives, each only when it is installed. */
+    private java.util.List<AppsGrid.Shortcut> frontShortcuts() {
+        String mapPkg = panel.mapsInstalled() ? MapAppRepo.selected(this) : null;
+        final String[] aa = panel.androidAutoApp();
+        java.util.List<AppsGrid.Shortcut> l = new java.util.ArrayList<>();
+        for (ShortcutTiles.Id id : ShortcutTiles.front(mapPkg != null, aa != null)) {
+            if (id == ShortcutTiles.Id.MAP) l.add(new AppsGrid.Shortcut(id, MapAppRepo.label(this, mapPkg), AppIcons.get(this, mapPkg), panel::openMaps));
+            else l.add(new AppsGrid.Shortcut(id, aa[1], AppIcons.get(this, aa[0]), () -> panel.openAndroidAuto(aa[0])));
+        }
+        return l;
     }
 
     private void hideApps() {
@@ -437,7 +449,7 @@ public class PanelActivity extends Activity {
 
     private void showPrayer() {
         if (prayerScreen != null || panel.prayer() == null) return;
-        prayerScreen = new PrayerScreen(this, panel.isDark(), panel.textSize(), panel.mode(), panel.prayer(), panel.weather(), this::hidePrayer);
+        prayerScreen = new PrayerScreen(this, panel.isDark(), panel.textSize(), panel.mode(), panel.prayer(), panel.weather(), this::searchNearby, this::hidePrayer);
         root.addView(prayerScreen, new android.widget.FrameLayout.LayoutParams(-1, -1));
         syncBar();
     }

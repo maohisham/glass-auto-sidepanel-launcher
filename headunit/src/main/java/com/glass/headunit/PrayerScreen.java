@@ -16,7 +16,7 @@ final class PrayerScreen extends LinearLayout {
     private final boolean dark;
     private String skyShown = "";
 
-    PrayerScreen(Context ctx, boolean dark, int textSize, PanelMode mode, Prayer.Data data, Weather.Data weather, Runnable onClose) {
+    PrayerScreen(Context ctx, boolean dark, int textSize, PanelMode mode, Prayer.Data data, Weather.Data weather, java.util.function.Consumer<String> onSearch, Runnable onClose) {
         super(ctx);
         this.data = data;
         setOrientation(VERTICAL);
@@ -62,6 +62,22 @@ final class PrayerScreen extends LinearLayout {
             foot.setTextColor(dim);
             foot.setPadding(Glass.dp(ctx, 4), Glass.dp(ctx, 14), 0, 0);
             inner.addView(foot);
+        }
+        if (onSearch != null) {
+            TextView masjid = new TextView(ctx);
+            masjid.setText("🕌 Find masjid nearby");
+            masjid.setTextSize(TypedValue.COMPLEX_UNIT_SP, PanelStyle.sp(16, textSize, mode));
+            masjid.setTypeface(Typeface.DEFAULT_BOLD);
+            masjid.setTextColor(PanelStyle.accent(dark));
+            masjid.setGravity(Gravity.CENTER);
+            masjid.setPadding(Glass.dp(ctx, 16), Glass.dp(ctx, 14), Glass.dp(ctx, 16), Glass.dp(ctx, 14));
+            masjid.setBackground(Glass.button(ctx, dark, false, false, 16));
+            masjid.setClickable(true);
+            masjid.setContentDescription("Find a masjid nearby in the map app");
+            masjid.setOnClickListener(v -> onSearch.accept("masjid"));
+            LayoutParams ml = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            ml.topMargin = Glass.dp(ctx, 16);
+            inner.addView(masjid, ml);
         }
         sv.addView(inner);
         addView(sv, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));

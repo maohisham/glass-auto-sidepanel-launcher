@@ -34,6 +34,30 @@ final class AppsGrid extends LinearLayout {
     private final Map<String, Drawable> icons = new HashMap<>();
     private final BaseAdapter adapter;
     private final TextView empty;
+    private java.util.List<Shortcut> front = java.util.Collections.emptyList(), back = java.util.Collections.emptyList();
+    private boolean searching;
+
+    /** One shortcut tile (the map app, Android Auto or Settings). appIcon is null for Settings, which draws its own icon. */
+    static final class Shortcut {
+        final ShortcutTiles.Id id;
+        final String label;
+        final Drawable appIcon;
+        final Runnable action;
+
+        Shortcut(ShortcutTiles.Id id, String label, Drawable appIcon, Runnable action) {
+            this.id = id;
+            this.label = label;
+            this.appIcon = appIcon;
+            this.action = action;
+        }
+    }
+
+    /** The tiles before the apps and the tile after them. They hide while the search box has words in it. */
+    void setShortcuts(java.util.List<Shortcut> front, java.util.List<Shortcut> back) {
+        this.front = front;
+        this.back = back;
+        adapter.notifyDataSetChanged();
+    }
 
     AppsGrid(Context ctx, boolean dark, Runnable onClose) {
         super(ctx);
@@ -87,10 +111,17 @@ final class AppsGrid extends LinearLayout {
         grid.setVerticalSpacing(Glass.dp(ctx, 10));
         grid.setVerticalScrollBarEnabled(false);
         adapter = new BaseAdapter() {
-            @Override public int getCount() { return shown.size(); }
-            @Override public Object getItem(int i) { return shown.get(i); }
+            private int frontCount() { return searching ? 0 : front.size(); }
+            private int backCount() { return searching ? 0 : back.size(); }
+            @Override public int getCount() { return frontCount() + shown.size() + backCount(); }
+            @Override public Object getItem(int i) { return i; }
             @Override public long getItemId(int i) { return i; }
-            @Override public View getView(int i, View convert, ViewGroup parent) { return cell(shown.get(i)); }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                if (i < frontCount()) return shortcutCell(front.get(i));
+                i -= frontCount();
+                if (i < shown.size()) return cell(shown.get(i));
+                return shortcutCell(back.get(i - shown.size()));
+            }
         };
         grid.setAdapter(adapter);
         LayoutParams gl = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
@@ -101,6 +132,7 @@ final class AppsGrid extends LinearLayout {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void afterTextChanged(Editable s) {
+                searching = s.length() > 0;
                 shown.clear();
                 shown.addAll(AppFilter.filter(all, s.toString()));
                 empty.setVisibility(shown.isEmpty() ? VISIBLE : GONE);
@@ -123,6 +155,33 @@ final class AppsGrid extends LinearLayout {
         icon.setImageDrawable(iconOf(app[0]));
         c.addView(icon, new LayoutParams(Glass.dp(ctx, 48), Glass.dp(ctx, 48)));
         TextView t = label(app[1], 12, false, PanelStyle.fg(dark));
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        LayoutParams tl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        tl.topMargin = Glass.dp(ctx, 4);
+        c.addView(t, tl);
+        return c;
+    }
+
+    private View shortcutCell(final Shortcut s) {
+        LinearLayout c = new LinearLayout(ctx);
+        c.setOrientation(VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        int pad = Glass.dp(ctx, 6);
+        c.setPadding(pad, pad, pad, pad);
+        c.setBackground(Glass.pressOverlay(ctx, dark, 12));
+        c.setClickable(true);
+        c.setContentDescription(s.label);
+        c.setOnClickListener(v -> { onClose.run(); s.action.run(); });
+        if (s.appIcon != null) {
+            android.widget.ImageView icon = new android.widget.ImageView(ctx);
+            icon.setImageDrawable(s.appIcon);
+            c.addView(icon, new LayoutParams(Glass.dp(ctx, 48), Glass.dp(ctx, 48)));
+        } else {
+            c.addView(new IconView(ctx, Icon.SETTINGS, s.label, dark, 48, IconView.Style.NORMAL, null));
+        }
+        TextView t = label(s.label, 12, false, PanelStyle.fg(dark));
         t.setGravity(Gravity.CENTER);
         t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);

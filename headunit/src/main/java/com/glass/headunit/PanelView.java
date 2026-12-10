@@ -36,7 +36,7 @@ final class PanelView extends LinearLayout {
     private int lyricsSize = -1;   // -1 follows textSize
     private boolean dark = true;
     private Controls controls;
-    private Runnable onPlayer, onSettings, onPrayer, onDrive, onWeather, onApps;
+    private Runnable onPlayer, onPrayer, onDrive, onWeather;
     private boolean scoreEnabled = true;
     private EcoScore.Stats score;
     private TextView scoreChip, speedChip;
@@ -85,13 +85,6 @@ final class PanelView extends LinearLayout {
     void setControls(Controls c) { controls = c; }
     void setOnPlayer(Runnable r) { onPlayer = r; build(); }
 
-    /** The Apps button in the top row: shown only while there is something to run (the home launcher option is on). */
-    void setOnApps(Runnable r) {
-        if ((r == null) == (onApps == null)) { onApps = r; return; }
-        onApps = r;
-        build();
-    }
-    void setOnSettings(Runnable r) { onSettings = r; build(); }
     void setOnPrayer(Runnable r) { onPrayer = r; }
     void setOnDrive(Runnable r) { onDrive = r; }
     void setOnWeather(Runnable r) { onWeather = r; }
@@ -286,9 +279,7 @@ final class PanelView extends LinearLayout {
         topRow.setOrientation(HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
         topRow.setPadding(0, 0, 0, dp(10));
-        final String[] aa = androidAutoApp();
-        String mapPkg = mapsInstalled() ? MapAppRepo.selected(getContext()) : null;
-        int icons = (onPlayer != null ? 1 : 0) + (onSettings != null ? 1 : 0) + (onApps != null ? 1 : 0) + (mapPkg != null ? 1 : 0) + (aa != null ? 1 : 0);
+        int icons = onPlayer != null ? 1 : 0;   // the player button stays until the app chip takes its place (the map, Android Auto, Settings and Apps moved to the Apps tab)
         builtIcons = icons;
         // full-size buttons when there is room; smaller ones keep the speed and Score on this row; only a narrow split
         // gives them a row of their own
@@ -303,18 +294,6 @@ final class PanelView extends LinearLayout {
             playerBtn = new IconView(getContext(), Icon.PLAYER, "Choose a player", dark, size, IconView.Style.NORMAL, () -> onPlayer.run());
             buttons.add(playerBtn);
             showPlayerIcon();
-        }
-        if (onSettings != null) buttons.add(new IconView(getContext(), Icon.SETTINGS, "Settings", dark, size, IconView.Style.NORMAL, () -> onSettings.run()));
-        if (onApps != null) buttons.add(new IconView(getContext(), Icon.APPS, "Apps", dark, size, IconView.Style.NORMAL, () -> onApps.run()));
-        if (mapPkg != null) {
-            IconView m = new IconView(getContext(), Icon.MAPS, "Open the map app", dark, size, IconView.Style.NORMAL, this::openMaps);
-            m.setAppIcon(AppIcons.get(getContext(), mapPkg));
-            buttons.add(m);
-        }
-        if (aa != null) {
-            IconView a = new IconView(getContext(), Icon.CAR, "Android Auto", dark, size, IconView.Style.NORMAL, () -> openAndroidAuto(aa[0]));
-            a.setAppIcon(AppIcons.get(getContext(), aa[0]));
-            buttons.add(a);
         }
         for (View b : buttons) topRow.addView(b, gapped(topRow.getChildCount() == 0 ? 0 : gap));
         topRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
@@ -763,7 +742,7 @@ final class PanelView extends LinearLayout {
     }
 
     /** The installed Android Auto bridge app (AutoKit, Xlink, ZLink) as {package, label}, or null. */
-    private String[] androidAutoApp() {
+    String[] androidAutoApp() {
         android.content.pm.PackageManager pm = getContext().getPackageManager();
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         java.util.List<String[]> apps = new java.util.ArrayList<>();
@@ -773,7 +752,7 @@ final class PanelView extends LinearLayout {
     }
 
     /** Opens Android Auto full screen: the window helper leaves the split first; without it the unit may give it the panel's half. */
-    private void openAndroidAuto(String pkg) {
+    void openAndroidAuto(String pkg) {
         SplitHelperService helper = SplitHelperService.get();
         if (helper != null) { helper.openFullScreen(pkg); return; }
         Intent i = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
