@@ -30,9 +30,9 @@ final class PanelStyle {
         return base * scale(textSize) * (mode == PanelMode.COMPACT ? 0.85f : 1f);
     }
 
-    static int bg(boolean dark) { return dark ? 0xFF0A1226 : 0xFFF4F6FA; }
-    static int fg(boolean dark) { return dark ? 0xFFFFFFFF : 0xFF0A1226; }
-    static int dim(boolean dark) { return dark ? 0x99FFFFFF : 0x990A1226; }
+    static int bg(boolean dark) { return Palette.bg(dark); }
+    static int fg(boolean dark) { return Palette.text(dark); }
+    static int dim(boolean dark) { return Palette.dim(dark); }
     static int accent(boolean dark) { return dark ? ACCENT_DARK : ACCENT_LIGHT; }
 
     /** The most of the panel's height the controls block may take; the rest is kept for the lyrics. */
