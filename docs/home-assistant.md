@@ -1,6 +1,6 @@
-# Glass Panel in Home Assistant
+# Auto Panel Launcher in Home Assistant
 
-Glass Panel can send each car's events to your Home Assistant:
+Auto Panel Launcher can send each car's events to your Home Assistant:
 
 - when the car starts and stops;
 - its position while driving;
@@ -26,7 +26,7 @@ Nothing extra to install: no HACS and no add-on.
    - Replace `notify.mobile_app_your_phone` with your phone's notify action. You'll find it in Developer tools → Actions, by typing `notify.mobile_app`.
    - Keep one copy of the sensor block per car, with the car's name changed.
 3. **Restart Home Assistant.**
-4. **On each head unit**, open Glass Panel → Settings → **HA** (Home Assistant):
+4. **On each head unit**, open Auto Panel Launcher → Settings → **HA** (Home Assistant):
    - turn on **Send to Home Assistant**;
    - paste the address `https://<your Home Assistant address>/api/webhook/<your webhook id>` and press **Save the address**;
    - check the **car name**. Each car needs its own, for example `myvi` and `city`;
@@ -39,7 +39,7 @@ Nothing extra to install: no HACS and no add-on.
 
 ```yaml
 automation glass_panel:
-  - alias: "Glass Panel: receive car messages"
+  - alias: "Auto Panel Launcher: receive car messages"
     id: glass_panel_webhook
     mode: queued
     max: 50
@@ -66,7 +66,7 @@ automation glass_panel:
         then:
           - service: persistent_notification.create
             data:
-              title: "Glass Panel"
+              title: "Auto Panel Launcher"
               message: "Test message from {{ trigger.json.car }} arrived."
       # kilometre-based service reminders, from the car
       - if: "{{ trigger.json.type == 'reminder' }}"
@@ -256,7 +256,7 @@ These run in Home Assistant every morning, so they still arrive while the car si
 
 ```yaml
 automation glass_panel_dates:
-  - alias: "Glass Panel: Myvi date reminders"
+  - alias: "Auto Panel Launcher: Myvi date reminders"
     id: glass_panel_myvi_dates
     trigger:
       - platform: time

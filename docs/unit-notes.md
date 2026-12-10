@@ -1,6 +1,6 @@
 # Notes from testing on each unit
 
-What was found while setting up and testing Glass Panel on each device. For installing it, see the [README](../README.md#install).
+What was found while setting up and testing Auto Panel Launcher on each device. For installing it, see the [README](../README.md#install).
 
 ## Split-screen test on each unit
 
@@ -16,5 +16,5 @@ Open Settings → "Split-screen test", press each button and then "Open the log"
 
 ## Notes from the Xiaomi tablet
 
-- After every reinstall the window helper is switched off by the system: turn it on again in Accessibility → Downloaded apps → Glass Panel.
-- The helper disconnected and reconnected on its own a few times within a minute; on a unit that does this, auto-start may need the unit's "keep running in background" setting for Glass Panel.
+- After every reinstall the window helper is switched off by the system: turn it on again in Accessibility → Downloaded apps → Auto Panel Launcher.
+- The helper disconnected and reconnected on its own a few times within a minute; on a unit that does this, auto-start may need the unit's "keep running in background" setting for Auto Panel Launcher.

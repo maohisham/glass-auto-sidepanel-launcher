@@ -1,6 +1,6 @@
 package com.glass.headunit;
 
-/** What the Home starter does when the Home button starts Glass Panel. Pure. */
+/** What the Home starter does when the Home button starts Auto Panel Launcher. Pure. */
 final class HomeStart {
 
     private HomeStart() { }

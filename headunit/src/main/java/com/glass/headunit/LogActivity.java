@@ -40,7 +40,7 @@ public class LogActivity extends Activity {
         copy.setText("Copy the log");
         copy.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newPlainText("Glass Panel log", Spike.dump()));
+            cm.setPrimaryClip(ClipData.newPlainText("Auto Panel Launcher log", Spike.dump()));
             Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show();
         });
         root.addView(copy);

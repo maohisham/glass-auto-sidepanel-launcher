@@ -39,7 +39,7 @@ public class WizardActivity extends Activity {
             "Sets up the split screen at start and moves the divider to your map and panel ratio.",
             "Optional round buttons that float over the map's side: one for your player, one for your apps.",
             "Pick the map app that opens beside the panel, and whether it opens by itself.",
-            "Optional: use Glass Panel as the unit's home screen, with an Apps button."};
+            "Optional: use Auto Panel Launcher as the unit's home screen, with an Apps button."};
 
     private Settings s;
     private boolean dark;
@@ -61,7 +61,7 @@ public class WizardActivity extends Activity {
         int pad = Glass.dp(this, 20);
         page.setPadding(pad, pad, pad, pad);
         ScrollView sv = new ScrollView(this);
-        sv.setBackground(new GlassBackground(dark));
+        sv.setBackgroundColor(Palette.bg(dark));
         sv.setFillViewport(true);
         sv.addView(page, new ViewGroup.LayoutParams(-1, -2));
         setContentView(sv);
@@ -159,7 +159,7 @@ public class WizardActivity extends Activity {
         switch (cur) {
             case WizardPlan.MEDIA:
                 if (!on) page.addView(primary("Open media access settings", () -> openSystemPage(WizardPlan.MEDIA)));
-                else page.addView(label("Glass Panel can read what is playing.", 14, false, dim));
+                else page.addView(label("Auto Panel Launcher can read what is playing.", 14, false, dim));
                 break;
             case WizardPlan.LOCATION:
                 if (!on) page.addView(primary("Allow location", () -> openSystemPage(WizardPlan.LOCATION)));
@@ -168,7 +168,7 @@ public class WizardActivity extends Activity {
             case WizardPlan.HELPER:
                 if (!on) {
                     page.addView(primary("Open accessibility settings", () -> openSystemPage(WizardPlan.HELPER)));
-                    page.addView(label("Find Glass Panel in the list and switch it on. On some units it switches off after an update, and this page will say so.", 14, false, dim));
+                    page.addView(label("Find Auto Panel Launcher in the list and switch it on. On some units it switches off after an update, and this page will say so.", 14, false, dim));
                 } else page.addView(label("The split will be set up and sized for you.", 14, false, dim));
                 break;
             case WizardPlan.BUBBLES:
@@ -181,7 +181,7 @@ public class WizardActivity extends Activity {
                 buildMapChoice();
                 break;
             default:
-                page.addView(toggle("Use Glass Panel as a home launcher", HomeLauncher.isEnabled(this), v -> { HomeLauncher.setEnabled(this, v); show(); }));
+                page.addView(toggle("Use Auto Panel Launcher as a home launcher", HomeLauncher.isEnabled(this), v -> { HomeLauncher.setEnabled(this, v); show(); }));
                 page.addView(primary("Set as the default home app", () -> { HomeLauncher.requestDefault(this); show(); }));
                 page.addView(label("Android's own chooser opens, and you confirm there.", 14, false, dim));
         }
@@ -209,11 +209,11 @@ public class WizardActivity extends Activity {
         }
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Glass.button(this, dark, false, true, 14));
+        Cards.apply(card, dark);
         int p = Glass.dp(this, 14);
         card.setPadding(p, p, p, p);
         card.addView(label("Still off? Android may be blocking it as a restricted setting.", 16, true, PanelStyle.fg(dark)));
-        card.addView(label("1. Press the button above and tap Glass Panel. It will say the setting is restricted.\n"
+        card.addView(label("1. Press the button above and tap Auto Panel Launcher. It will say the setting is restricted.\n"
                 + "2. Press Open app info below, then ⋮ (top right), then Allow restricted settings.\n"
                 + "3. Come back here and switch it on.", 14, false, PanelStyle.dim(dark)));
         card.addView(primary("Open app info", openInfo));

@@ -10,7 +10,7 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-/** "Glass panel" in Android's Share menu: pins a shared playlist or album link to Quick picks, then closes. */
+/** "Auto Panel Launcher" in Android's Share menu: pins a shared playlist or album link to Quick picks, then closes. */
 public final class ShareToPinActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {

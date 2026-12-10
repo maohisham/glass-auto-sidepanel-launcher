@@ -395,11 +395,11 @@ final class SettingsPages {
 
         boolean homeOn = HomeLauncher.isEnabled(a);
         if (homeOn != s.homeLauncher()) s.setHomeLauncher(homeOn);
-        box.addView(w.switchRow("Use Glass Panel as a home launcher", "Adds an Apps button", homeOn, on -> {
+        box.addView(w.switchRow("Use Auto Panel Launcher as a home launcher", "Adds an Apps button", homeOn, on -> {
             HomeLauncher.setEnabled(a, on);
             a.rebuildBody();
         }));
-        box.addView(w.note(HomeLauncher.isDefaultHome(a) ? "✔ Glass Panel is the home app now." : "Not the home app yet. The button below opens Android's own chooser."));
+        box.addView(w.note(HomeLauncher.isDefaultHome(a) ? "✔ Auto Panel Launcher is the home app now." : "Not the home app yet. The button below opens Android's own chooser."));
         box.addView(w.bigButton("Set as the default home app", () -> { HomeLauncher.requestDefault(a); a.rebuildBody(); }));
         box.addView(w.bigButton("Setup wizard (permissions and first settings)", () -> a.startActivity(new Intent(a, WizardActivity.class))));
         box.addView(w.bigButton("Split-screen test (for setting up a unit)", () -> a.startActivity(new Intent(a, SplitProbeActivity.class))));

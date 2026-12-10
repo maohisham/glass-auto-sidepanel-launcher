@@ -338,7 +338,7 @@ public class PanelActivity extends Activity {
         shade.setOnClickListener(v -> root.removeView(shade));
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setBackground(new GlassBackground(dark));
+        Cards.apply(box, dark);
         int pad = Glass.dp(this, 18);
         box.setPadding(pad, pad, pad, pad);
         box.setClickable(true);   // a tap inside the box does not cancel

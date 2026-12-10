@@ -46,7 +46,7 @@ final class HomeLauncher {
         boolean role = rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME);
         switch (HomeSetup.action(isDefaultHome(a), role)) {
             case HomeSetup.ALREADY:
-                android.widget.Toast.makeText(a, "Glass Panel is already the home app.", android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(a, "Auto Panel Launcher is already the home app.", android.widget.Toast.LENGTH_SHORT).show();
                 break;
             case HomeSetup.ROLE_DIALOG:
                 try { a.startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_CODE); break; }

@@ -209,7 +209,7 @@ final class PlayerPicker extends LinearLayout {
         content.addView(label("Quick picks", 15, true, PanelStyle.dim(dark)));
         List<Pin> pins = Pins.all(ctx);
         if (pins.isEmpty()) {
-            content.addView(label("Hold the song on the panel, or share a playlist to Glass Panel, to pin it here.", 14, false, PanelStyle.dim(dark)), gapParams(8));
+            content.addView(label("Hold the song on the panel, or share a playlist to Auto Panel Launcher, to pin it here.", 14, false, PanelStyle.dim(dark)), gapParams(8));
         } else {
             LinearLayout row = new LinearLayout(ctx);
             row.setOrientation(HORIZONTAL);

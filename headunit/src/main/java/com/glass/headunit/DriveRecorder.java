@@ -67,7 +67,7 @@ public class DriveRecorder extends Service {
         nm.createNotificationChannel(ch);
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setContentTitle("Glass Panel")
+                .setContentTitle("Auto Panel Launcher")
                 .setContentText("Recording your drive")
                 .setOngoing(true)
                 .build();
