@@ -47,4 +47,11 @@ final class PanelFit {
     /** The current lyric line's size, and the other lines', in sp (before the user's text size). */
     static int lyricLitSp(boolean shortPanel) { return shortPanel ? 21 : 26; }
     static int lyricSp(boolean shortPanel) { return shortPanel ? 16 : 18; }
+
+    /** The prayer and weather card's text and spacing: the temperature, the prayer line, the place, the mosque icon, and each half's padding. */
+    static int weatherTempSp(boolean shortPanel) { return shortPanel ? 18 : 22; }
+    static int prayerSp(boolean shortPanel) { return shortPanel ? 15 : 16; }
+    static int placeSp(boolean shortPanel) { return shortPanel ? 11 : 12; }
+    static int mosqueSp(boolean shortPanel) { return shortPanel ? 17 : 20; }
+    static int cardRowPadDp(boolean shortPanel) { return shortPanel ? 4 : 8; }
 }

@@ -298,7 +298,7 @@ final class PanelView extends LinearLayout {
     private LinearLayout tapArea(String description, View content, Runnable onClick) {
         LinearLayout box = new LinearLayout(getContext());
         box.setOrientation(VERTICAL);
-        box.setPadding(dp(10), dp(8), dp(10), dp(8));
+        box.setPadding(dp(10), dp(PanelFit.cardRowPadDp(shortPanel)), dp(10), dp(PanelFit.cardRowPadDp(shortPanel)));
         box.setBackground(Glass.pressOverlay(getContext(), dark, 12));
         box.setClickable(true);
         box.setContentDescription(description);
@@ -431,12 +431,12 @@ final class PanelView extends LinearLayout {
 
         // prayer strip: tap for the full table
         stripBox = new LinearLayout(getContext());
-        stripBox.setPadding(dp(4), dp(4), dp(4), dp(4));
+        stripBox.setPadding(dp(4), dp(shortPanel ? 2 : 4), dp(4), dp(shortPanel ? 2 : 4));
         Cards.apply(stripBox, dark);
         // the weather half: the temperature large, the place (or a rain note) under it, centred
-        weatherTemp = text(22, true, fg);
+        weatherTemp = text(PanelFit.weatherTempSp(shortPanel), true, fg);
         weatherTemp.setGravity(Gravity.CENTER);
-        weatherPlace = text(12, false, dim);
+        weatherPlace = text(PanelFit.placeSp(shortPanel), false, dim);
         weatherPlace.setGravity(Gravity.CENTER);
         weatherPlace.setMaxLines(2);
         weatherPlace.setEllipsize(TextUtils.TruncateAt.END);
@@ -445,7 +445,7 @@ final class PanelView extends LinearLayout {
         weatherStack.setGravity(Gravity.CENTER_HORIZONTAL);
         weatherStack.addView(weatherTemp, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         weatherStack.addView(weatherPlace, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        prayerText = text(16, true, accent);
+        prayerText = text(PanelFit.prayerSp(shortPanel), true, accent);
         // two tappable halves: the prayer (left) opens the table, the weather (right) opens the forecast
         weatherBox = tapArea("Open the weather", weatherStack, () -> { if (onWeather != null) onWeather.run(); });
         weatherBox.setGravity(Gravity.CENTER_VERTICAL);
@@ -453,7 +453,7 @@ final class PanelView extends LinearLayout {
         LinearLayout prayerLine = new LinearLayout(getContext());
         prayerLine.setOrientation(HORIZONTAL);
         prayerLine.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        TextView mosque = text(20, false, fg);      // the emoji keeps its own colours
+        TextView mosque = text(PanelFit.mosqueSp(shortPanel), false, fg);      // the emoji keeps its own colours
         mosque.setText("🕌");
         mosque.setContentDescription("Prayer");
         prayerLine.addView(mosque);

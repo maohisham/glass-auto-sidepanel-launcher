@@ -74,4 +74,18 @@ public class PanelFitTest {
         assertTrue(PanelFit.lyricsMinDp(true) >= 4 * line);
         assertEquals(6, PanelFit.lyricPadDp(false));
     }
+
+    @Test
+    public void aShortPanelHasASmallerPrayerAndWeatherCard() {
+        assertEquals(18, PanelFit.weatherTempSp(true));
+        assertEquals(22, PanelFit.weatherTempSp(false));
+        assertEquals(15, PanelFit.prayerSp(true));
+        assertEquals(16, PanelFit.prayerSp(false));
+        assertEquals(11, PanelFit.placeSp(true));
+        assertEquals(12, PanelFit.placeSp(false));
+        assertEquals(17, PanelFit.mosqueSp(true));
+        assertEquals(20, PanelFit.mosqueSp(false));
+        assertEquals(4, PanelFit.cardRowPadDp(true));
+        assertEquals(8, PanelFit.cardRowPadDp(false));
+    }
 }
