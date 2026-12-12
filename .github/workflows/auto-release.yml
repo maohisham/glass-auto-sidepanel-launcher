@@ -1,0 +1,96 @@
+# Releases automatically when a PR is merged into main.
+#
+# On each push to main it runs .github/scripts/prepare-release.sh, which decides
+# whether to release (see the rules at the top of that script), bumps the patch
+# version and versionCode, and writes docs/release-notes/<version>.md if the PR
+# didn't add one. This workflow then commits that as "Release vX.Y.Z", tags it,
+# pushes both, and runs release.yml (build, sign, check, publish) for the tag.
+#
+# Opt out for one PR: add the "no-release" label before merging. Its changes go
+# out with the next release instead.
+#
+# Why no loop: commits and tags pushed with GITHUB_TOKEN don't start workflows,
+# so neither the release commit nor the tag runs anything again. That is also why
+# release.yml is called directly below rather than started by the tag push.
+name: Auto release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # "Run workflow" releases main even after a direct push
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  prepare:
+    if: ${{ github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, 'Release v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.push.outputs.PUSHED }}
+      version: ${{ steps.prep.outputs.VERSION }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # tags and history, to diff against the last release
+
+      - name: Decide and prepare the release
+        id: prep
+        env:
+          SHA: ${{ github.sha }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' }}
+        run: bash .github/scripts/prepare-release.sh
+
+      - name: Commit, tag and push
+        id: push
+        if: steps.prep.outputs.RELEASE == 'true'
+        env:
+          VERSION: ${{ steps.prep.outputs.VERSION }}
+        run: |
+          set -euo pipefail
+          # If main has moved on, the run for the newer commit releases everything.
+          if [ "$GITHUB_SHA" != "$(git ls-remote origin refs/heads/main | cut -f1)" ]; then
+            echo "::warning::main has a newer commit than $GITHUB_SHA. Leaving the release to that commit's run."
+            echo "No release: main moved on; the newer run releases it." >> "$GITHUB_STEP_SUMMARY"
+            echo "PUSHED=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add headunit/build.gradle "docs/release-notes/$VERSION.md"
+          if git diff --cached --quiet; then
+            echo "Version and notes already in place, tagging HEAD."
+          else
+            git commit -m "Release v$VERSION"
+          fi
+          git tag -a "v$VERSION" -m "Auto Panel Launcher $VERSION"
+          git push --atomic origin HEAD:main "refs/tags/v$VERSION"
+          echo "PUSHED=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Releasing v$VERSION"
+            echo
+            git show --stat --format='%s' HEAD
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Say why there's no release
+        if: steps.prep.outputs.RELEASE != 'true'
+        env:
+          REASON: ${{ steps.prep.outputs.REASON }}
+        run: |
+          echo "No release: $REASON" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: v${{ needs.prepare.outputs.version }}
+    secrets: inherit
