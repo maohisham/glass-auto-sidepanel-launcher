@@ -26,7 +26,8 @@ import java.util.Arrays;
 /**
  * Updates the app from the GitHub Releases page: looks for a newer release (by itself twice a day, or when asked in
  * Settings), downloads its APK into the app's cache, checks its SHA-256 and its signature against the installed app,
- * and hands it to Android's installer. Nothing here shows on the panel: an update only puts a dot on Settings → Setup.
+ * and hands it to Android's installer. Nothing here is drawn on the panel: an update puts a dot on Settings → Setup and,
+ * once per version and never mid-drive, an Android notification (see UpdateNotice).
  */
 final class Updater {
 
@@ -75,8 +76,29 @@ final class Updater {
     /** Looks by itself when the setting is on and the last look is EVERY_MS old. Safe to call often. */
     void checkIfDue() {
         if (!Settings.of(app).autoUpdateCheck() || checking) return;
+        notifyIfNew();   // a notice held back during a drive goes up at the next chance
         if (!UpdateCheck.due(sp.getLong("lastCheck", 0), System.currentTimeMillis())) return;
-        check(null);
+        check(this::notifyIfNew);
+    }
+
+    /** Posts the update notice when a release is waiting that has had no notice yet, unless a drive is under way. */
+    void notifyIfNew() {
+        UpdateCheck.Release r = available();
+        if (r == null) return;
+        // a drive under way, or the first minutes after the unit starts (the car is usually just pulling away)
+        boolean driving = DriveRecorder.drivingSince() > 0 || android.os.SystemClock.elapsedRealtime() < 5 * 60_000L;
+        if (!UpdateCheck.shouldNotify(installedVersion(), r.version, sp.getString("notified", ""), driving)) return;
+        if (UpdateNotice.post(app, r)) {
+            sp.edit().putString("notified", r.version).apply();
+            Spike.log("update: notice posted for " + r.version);
+        }
+    }
+
+    /** The App updates page is showing this release: no notice is needed for it any more. */
+    void seen(UpdateCheck.Release r) {
+        if (r == null) return;
+        UpdateNotice.cancel(app);
+        if (!r.version.equals(sp.getString("notified", ""))) sp.edit().putString("notified", r.version).apply();
     }
 
     /** Asks GitHub for the latest release, in the background; done (if any) runs on the main thread afterwards. */

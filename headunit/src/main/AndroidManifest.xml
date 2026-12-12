@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Settings → Setup → App updates: hands a release downloaded from GitHub to Android's installer, which still asks first -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 13+: one notification when a new version is out (asked for in Settings → Setup → App updates) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Lets the panel see the real players and their media browser services. -->
     <queries>

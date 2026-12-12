@@ -16,7 +16,10 @@ import android.widget.ScrollView;
 public class SettingsActivity extends Activity {
 
     static final String EXTRA_FULL = "full", EXTRA_WAS_SPLIT = "wasSplit";
+    /** Opens Settings on this group (the update notice opens Setup, where App updates is). */
+    static final String EXTRA_GROUP = "group";
     private static final int REQ_PICTURE = 4721, REQ_PHOTOS = 4722, REQ_GALLERY = 4723;
+    static final int REQ_NOTIFY = 4724;
 
     private Settings s;
     private SettingsWidgets w;
@@ -56,6 +59,8 @@ public class SettingsActivity extends Activity {
             pages.restoreFolds(b.getBundle("folds"));
             pendingScroll = b.getInt("scrollY", -1);
         }
+        String asked = getIntent().getStringExtra(EXTRA_GROUP);
+        if (b == null && asked != null) s.setSettingsGroup(asked);
         group = SettingsGroups.indexOf(s.settingsGroup());
         Spike.log("settings: opened " + (wide ? "wide" : "narrow") + " (" + c.screenWidthDp + " dp) on " + SettingsGroups.KEYS[group]);
 
@@ -243,6 +248,13 @@ public class SettingsActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == REQ_NOTIFY) {
+            boolean ok = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            Spike.log("update: notification permission " + (ok ? "allowed" : "refused"));
+            if (ok) Updater.get(this).notifyIfNew();
+            rebuildBody();
+            return;
+        }
         if (code == REQ_GALLERY) {
             boolean ok = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
             Spike.log("car picture: photo permission " + (ok ? "allowed, opening the chooser" : "refused, opening the unit's picker"));
