@@ -91,7 +91,7 @@ final class SettingsPages {
 
     private void map(LinearLayout box) {
         final java.util.List<String[]> apps = MapAppRepo.installed(a);
-        final MapApps.Split split = MapApps.split(apps);
+        final MapApps.Split split = MapApps.split(apps, MapAppRepo.geoHandlers(a));
         String chosen = s.mapApp();
         String using = MapApps.choose(chosen, apps);
         final java.util.List<String> pkgs = new java.util.ArrayList<>();

@@ -47,10 +47,27 @@ final class MapApps {
         final List<String[]> other = new ArrayList<>();
     }
 
-    static Split split(List<String[]> apps) {
+    static Split split(List<String[]> apps) { return split(apps, java.util.Collections.emptySet()); }
+
+    /** As split, but an app that opens geo: links (geo holds their packages) also counts as a navigation app. */
+    static Split split(List<String[]> apps, java.util.Set<String> geo) {
         Split s = new Split();
-        for (String[] a : order(apps)) (isNavigation(a[0], a[1]) ? s.navigation : s.other).add(a);
+        for (String[] a : order(apps)) (isNavigation(a[0], a[1]) || geo.contains(a[0]) ? s.navigation : s.other).add(a);
         return s;
+    }
+
+    /**
+     * What the map switcher offers: every navigation app (known ones first, best first), plus any app that opens geo:
+     * links, the saved one included even when it is not known as a navigation app.
+     */
+    static List<String[]> switchable(List<String[]> installed, java.util.Set<String> geo, String saved) {
+        List<String[]> out = new ArrayList<>(split(installed, geo).navigation);
+        if (saved != null && !saved.isEmpty()) {
+            boolean listed = false;
+            for (String[] a : out) if (a[0].equals(saved)) listed = true;
+            if (!listed) for (String[] a : installed) if (a[0].equals(saved)) { out.add(0, a); break; }
+        }
+        return out;
     }
 
     /**

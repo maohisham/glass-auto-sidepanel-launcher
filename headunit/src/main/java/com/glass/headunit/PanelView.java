@@ -36,7 +36,7 @@ final class PanelView extends LinearLayout {
     private int lyricsSize = -1;   // -1 follows textSize
     private boolean dark = true;
     private Controls controls;
-    private Runnable onPlayer, onPrayer, onDrive, onWeather;
+    private Runnable onPlayer, onPrayer, onDrive, onWeather, onSwitchMap;
     private boolean scoreEnabled = true;
     private EcoScore.Stats score;
     private TextView scoreChip, speedChip;
@@ -81,6 +81,9 @@ final class PanelView extends LinearLayout {
 
     void setControls(Controls c) { controls = c; }
     void setOnPlayer(Runnable r) { onPlayer = r; build(); }
+
+    /** The round map button beside the Music button: opens the map switcher. Shown only when there are two map apps or more. */
+    void setOnSwitchMap(Runnable r) { onSwitchMap = r; build(); }
 
     /** A tap on a station chip: play that pinned station. */
     void setOnPlayPin(java.util.function.Consumer<Pin> c) { onPlayPin = c; }
@@ -408,6 +411,10 @@ final class PanelView extends LinearLayout {
         IconView musicBtn = onPlayer == null ? null : icon(Icon.PLAYER, "Choose music", shortPanel ? 36 : 44, IconView.Style.NORMAL, () -> { if (onPlayer != null) onPlayer.run(); });
         LayoutParams mb = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         mb.rightMargin = dp(8);
+        // a round Map button before it: opens the map switcher (only worth its place with a second map app to switch to)
+        IconView mapBtn = onSwitchMap == null || !canSwitchMap() ? null : icon(Icon.MAPS, "Change the map app", shortPanel ? 36 : 44, IconView.Style.NORMAL, () -> { if (onSwitchMap != null) onSwitchMap.run(); });
+        LayoutParams mpb = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        mpb.rightMargin = dp(8);
         if (scoreEnabled) {
             speedChip = text(PanelFit.speedSp(shortPanel), true, fg);
             speedChip.setGravity(Gravity.CENTER);
@@ -424,10 +431,12 @@ final class PanelView extends LinearLayout {
             scoreChip.setClickable(true);
             scoreChip.setContentDescription("Open the driving score");
             scoreChip.setOnClickListener(v -> { if (onDrive != null) onDrive.run(); });
+            if (mapBtn != null) scoreRow.addView(mapBtn, mpb);
             if (musicBtn != null) scoreRow.addView(musicBtn, mb);
             scoreRow.addView(scoreChip);
         }
         if (scoreRow != topRow || !scoreEnabled) topRow.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
+        if (!scoreEnabled && mapBtn != null) topRow.addView(mapBtn, mpb);
         if (!scoreEnabled && musicBtn != null) topRow.addView(musicBtn, mb);   // no speed and Score: the row still carries the Music button
         topRow.setVisibility(topRow.getChildCount() <= 1 ? GONE : VISIBLE);
         headerBlock.addView(topRow);
@@ -780,9 +789,19 @@ final class PanelView extends LinearLayout {
     }
 
     /** Forget the cached map-app lookup (call when the panel comes back to the front: an app may have been installed). */
-    void refreshApps() { mapsCached = null; bannersShown = null; }
+    void refreshApps() {
+        boolean couldSwitch = canSwitchMap();
+        mapsCached = null; bannersShown = null; switchCached = null;
+        if (onSwitchMap != null && canSwitchMap() != couldSwitch) build();   // a second map app was installed or removed
+    }
 
-    private Boolean mapsCached;
+    private Boolean mapsCached, switchCached;
+
+    /** True when the map switcher has something to offer: two map apps or more. */
+    boolean canSwitchMap() {
+        if (switchCached == null) switchCached = MapAppRepo.switchable(getContext()).size() >= 2;
+        return switchCached;
+    }
     private String bannersShown;
 
     private void bindBanners() {
@@ -840,8 +859,13 @@ final class PanelView extends LinearLayout {
     void openMaps() { openMaps(true); }
 
     /** explain is true for a tap on the button; the automatic start passes false. The ratio is applied by the window helper when it is on. */
-    void openMaps(boolean explain) {
-        String pkg = MapAppRepo.selected(getContext());
+    void openMaps(boolean explain) { openMaps(MapAppRepo.selected(getContext())); }
+
+    /**
+     * Opens this map app beside the panel. When the screen is already split, the launch lands in the other half, so it
+     * takes the place of the map app showing there (that one keeps running behind it).
+     */
+    void openMaps(String pkg) {
         Intent i = pkg == null ? null : getContext().getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null) return;
         i.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);

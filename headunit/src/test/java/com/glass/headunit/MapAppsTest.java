@@ -85,4 +85,36 @@ public class MapAppsTest {
     public void anyInstalledAppCanBeChosenEvenIfNotKnownAsNavigation() {
         assertEquals("com.calculator", MapApps.choose("com.calculator", installed()));
     }
+
+    @Test
+    public void theSwitcherOffersOnlyMapAppsBestFirst() {
+        List<String[]> out = MapApps.switchable(installed(), java.util.Collections.emptySet(), "");
+        assertEquals(3, out.size());
+        assertEquals("com.google.android.apps.maps", out.get(0)[0]);
+        assertEquals("com.waze", out.get(1)[0]);
+        assertEquals("com.sygic.aura", out.get(2)[0]);
+    }
+
+    @Test
+    public void anAppThatOpensGeoLinksIsOfferedEvenWithAPlainName() {
+        List<String[]> apps = Arrays.asList(app("com.waze", "Waze"), app("com.petronas.setel", "Setel"), app("com.camera", "Camera"));
+        java.util.Set<String> geo = new java.util.HashSet<>(Arrays.asList("com.petronas.setel", "com.waze"));
+        List<String[]> out = MapApps.switchable(apps, geo, "");
+        assertEquals(2, out.size());
+        assertEquals("com.waze", out.get(0)[0]);
+        assertEquals("com.petronas.setel", out.get(1)[0]);
+        assertEquals(2, MapApps.split(apps, geo).navigation.size());
+    }
+
+    @Test
+    public void theSavedAppIsOfferedFirstWhenItIsNotKnownAsAMapApp() {
+        List<String[]> out = MapApps.switchable(installed(), java.util.Collections.emptySet(), "com.calculator");
+        assertEquals(4, out.size());
+        assertEquals("com.calculator", out.get(0)[0]);
+    }
+
+    @Test
+    public void aSavedAppThatWasUninstalledIsNotOffered() {
+        assertEquals(3, MapApps.switchable(installed(), java.util.Collections.emptySet(), "com.gone").size());
+    }
 }

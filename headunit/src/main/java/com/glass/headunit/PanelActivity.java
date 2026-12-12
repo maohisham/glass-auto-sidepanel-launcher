@@ -26,6 +26,7 @@ public class PanelActivity extends Activity {
     private BottomBar bar;
     private NowPlaying lastNow;   // what the panel shows now, for pinning it
     private PlayerPicker picker;
+    private MapSwitcher mapSwitcher;
     private AppsGrid appsGrid;
     private PrayerScreen prayerScreen;
     private DriveScreen driveScreen;
@@ -90,6 +91,7 @@ public class PanelActivity extends Activity {
         panel.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> publishBounds());
         applyStyle(getResources().getConfiguration());
         panel.setOnPlayer(this::showPicker);
+        panel.setOnSwitchMap(this::showMapSwitcher);
         panel.setOnOpenPlayerApp(this::openPlayerApp);
         panel.setOnPlayPin(p -> { follower.expectStation(p.name); new PlayerSwitcher(this, follower).playPin(p); });
         panel.setOnPrayer(this::showPrayer);
@@ -407,6 +409,32 @@ public class PanelActivity extends Activity {
         syncBar();
     }
 
+    /** The map switcher over the panel: tapping an app saves it as the map app and opens it in the map's half. */
+    private void showMapSwitcher() {
+        if (mapSwitcher != null) return;
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        java.util.List<String[]> apps = MapAppRepo.switchable(this);
+        Spike.log("map switcher: offering " + apps.size() + " map apps");
+        mapSwitcher = new MapSwitcher(this, Themes.dark(this, night), apps, MapAppRepo.selected(this), this::switchMapTo, this::hideMapSwitcher);
+        root.addView(mapSwitcher, new android.widget.FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void hideMapSwitcher() {
+        if (mapSwitcher == null) return;
+        root.removeView(mapSwitcher);
+        mapSwitcher = null;
+    }
+
+    /** The chosen app becomes the map app everywhere (the Apps tile, trip searches, the window helper) and opens in the split. */
+    private void switchMapTo(String pkg) {
+        Settings.of(this).setMapApp(pkg);
+        panel.refreshApps();
+        panel.openMaps(pkg);
+        // some units put an app launched beside the panel on the far side: the helper puts the map back where it belongs
+        SplitHelperService helper = SplitHelperService.get();
+        if (helper != null) helper.checkSideLater(4_000, "map switch");
+    }
+
     private void showApps() {
         if (appsGrid != null) return;
         Settings s = Settings.of(this);
@@ -540,6 +568,7 @@ public class PanelActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (pinChoice != null && pinChoice.getParent() != null) { root.removeView(pinChoice); pinChoice = null; return; }
+        if (mapSwitcher != null) { hideMapSwitcher(); return; }
         if (weatherScreen != null) { hideWeather(); return; }
         if (driveScreen != null) { hideDrive(); return; }
         if (prayerScreen != null) { hidePrayer(); return; }
