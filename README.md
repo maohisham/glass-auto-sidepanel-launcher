@@ -123,7 +123,13 @@ After a car start, **Settings → Setup → Open the log** shows why the app las
 
 ### Updating
 
-Download the newer APK and install it the same way. There's no need to uninstall first.
+From 0.10.4 on, the app updates itself from the Releases page: **Settings → Setup → App updates**.
+
+- It looks for a new release twice a day by itself (you can turn this off there, and **Check for updates** looks right away). Nothing shows on the panel; a dot appears on **Setup** when there's one.
+- **Download and install** downloads the APK, checks its SHA-256 and that it's signed with the same key as the installed app, then opens Android's installer. The first time, Android asks you to allow "Install unknown apps" for Auto Panel Launcher.
+- After the update, the panel opens again by itself (when "display over other apps" is on).
+
+Versions before 0.10.4 can't do this: install the first one with the in-app updater the usual way. You can always still download the newer APK and install it by hand. There's no need to uninstall first.
 
 ## Privacy
 
@@ -135,6 +141,7 @@ Auto Panel Launcher has no account and no analytics. It contacts these services 
 | Weather and air quality | open-meteo.com | Your approximate location |
 | Lyrics | lrclib.net, lyrics.ovh, music.163.com | The song's title and artist |
 | Fuel prices | data.gov.my | Nothing: it reads the public weekly prices |
+| App updates | api.github.com, github.com (this project's Releases page) | Nothing: it reads the latest release and downloads its APK |
 | Home Assistant (only if you turn it on) | Your own Home Assistant, at the address you enter | Car started and stopped, position while driving, drive results, mileage and service, and optionally the song playing |
 
 It reads the notifications of **Google Maps and Waze only**, and only into its own on-screen log. It never reads messages or other apps' notifications. Media access is used to see what's playing.

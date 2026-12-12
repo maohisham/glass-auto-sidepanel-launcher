@@ -558,6 +558,7 @@ public class PanelActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        Updater.get(this).checkIfDue();   // only a dot on Settings → Setup if there is one: nothing shows on the panel
         if (!demo) PanelFront.set(true);   // the floating bubbles stay off the panel itself
         SplitHelperService.panelBounds = getWindowManager().getCurrentWindowMetrics().getBounds();   // the helper checks it meets the divider
         ReturnButton.hide(this);   // the panel is back in front: the floating way back is no longer needed

@@ -393,6 +393,8 @@ final class SettingsPages {
                 () -> SplitHelperService.openSwitch(a)));
         list.addView(w.note("The Android Auto button opens full screen only while the window helper is on."));
 
+        updates(box);
+
         boolean homeOn = HomeLauncher.isEnabled(a);
         if (homeOn != s.homeLauncher()) s.setHomeLauncher(homeOn);
         box.addView(w.switchRow("Use Auto Panel Launcher as a home launcher", "Adds an Apps button", homeOn, on -> {
@@ -404,6 +406,45 @@ final class SettingsPages {
         box.addView(w.bigButton("Setup wizard (permissions and first settings)", () -> a.startActivity(new Intent(a, WizardActivity.class))));
         box.addView(w.bigButton("Split-screen test (for setting up a unit)", () -> a.startActivity(new Intent(a, SplitProbeActivity.class))));
         box.addView(w.bigButton("Open the log", () -> a.startActivity(new Intent(a, LogActivity.class))));
+    }
+
+    /** App updates from the GitHub Releases page: check, download, install. Open by itself when an update is waiting. */
+    private void updates(LinearLayout box) {
+        final Updater u = Updater.get(a);
+        final UpdateCheck.Release r = u.available();
+        String installed = UpdateCheck.clean(u.installedVersion());
+        LinearLayout f = fold(box, "updates", r != null ? "Update available: " + r.version : "App updates (" + installed + ")", r != null);
+        f.addView(w.note("Installed: " + installed + ". Updates come from the project's GitHub Releases page; Android's installer asks before anything changes."));
+        if (r != null) {
+            boolean ready = u.ready(r);
+            f.addView(w.bigButton(ready ? "Install " + r.version : "Download and install " + r.version, () -> {
+                if (u.busy()) return;
+                if (u.ready(r)) { u.install(a); a.rebuildBody(); return; }
+                u.download(r, ok -> {
+                    if (a.isFinishing() || a.isDestroyed()) return;
+                    if (ok) u.install(a);
+                    a.rebuildBody();
+                });
+                a.rebuildBody();
+            }));
+        }
+        f.addView(w.bigButton("Check for updates", () -> {
+            if (u.busy()) return;
+            u.check(() -> { if (!a.isFinishing() && !a.isDestroyed()) a.rebuildBody(); });
+            a.rebuildBody();
+        }));
+        final TextView status = w.note(u.status());
+        f.addView(status);
+        Runnable refresh = new Runnable() {
+            @Override public void run() {
+                if (!status.isAttachedToWindow()) return;
+                status.setText(u.status());
+                if (u.busy()) h.postDelayed(this, 500);
+            }
+        };
+        h.postDelayed(refresh, 500);
+        f.addView(w.switchRow("Check for updates by itself", "Twice a day. Nothing shows on the panel; a dot appears on Setup.",
+                s.autoUpdateCheck(), on -> { s.setAutoUpdateCheck(on); if (on) u.checkIfDue(); }));
     }
 
     /** How many of the four permissions the panel needs are still missing (the red dot on the Setup icon). */

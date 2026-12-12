@@ -139,6 +139,10 @@ final class Settings {
     boolean settingsFullScreen() { return sp.getBoolean("settingsFullScreen", false); }
     void setSettingsFullScreen(boolean v) { sp.edit().putBoolean("settingsFullScreen", v).apply(); }
 
+    /** Looks for a newer release on GitHub by itself, twice a day. On by default; it only puts a dot on Settings → Setup. */
+    boolean autoUpdateCheck() { return sp.getBoolean("autoUpdateCheck", true); }
+    void setAutoUpdateCheck(boolean v) { sp.edit().putBoolean("autoUpdateCheck", v).apply(); }
+
     /** The short card shown once each time the car starts. On by default. */
     boolean startSummary() { return sp.getBoolean("startSummary", true); }
     void setStartSummary(boolean v) { sp.edit().putBoolean("startSummary", v).apply(); }
