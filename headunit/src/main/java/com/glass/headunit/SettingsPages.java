@@ -415,6 +415,7 @@ final class SettingsPages {
         String installed = UpdateCheck.clean(u.installedVersion());
         LinearLayout f = fold(box, "updates", r != null ? "Update available: " + r.version : "App updates (" + installed + ")", r != null);
         f.addView(w.note("Installed: " + installed + ". Updates come from the project's GitHub Releases page; Android's installer asks before anything changes."));
+        u.seen(r);   // this page shows the update, so its notice is no longer needed
         if (r != null) {
             boolean ready = u.ready(r);
             f.addView(w.bigButton(ready ? "Install " + r.version : "Download and install " + r.version, () -> {
@@ -443,8 +444,24 @@ final class SettingsPages {
             }
         };
         h.postDelayed(refresh, 500);
-        f.addView(w.switchRow("Check for updates by itself", "Twice a day. Nothing shows on the panel; a dot appears on Setup.",
-                s.autoUpdateCheck(), on -> { s.setAutoUpdateCheck(on); if (on) u.checkIfDue(); }));
+        f.addView(w.switchRow("Check for updates by itself",
+                "Twice a day. A new version shows once as an Android notification (never during a drive) and a dot on Setup.",
+                s.autoUpdateCheck(), on -> {
+                    s.setAutoUpdateCheck(on);
+                    if (on && UpdateNotice.needsPermission(a)) askNotifications();
+                    if (on) u.checkIfDue();
+                    a.rebuildBody();
+                }));
+        if (s.autoUpdateCheck() && UpdateNotice.needsPermission(a)) {
+            f.addView(w.note("Notifications are off for this app, so a new version only shows as the dot on Setup."));
+            f.addView(w.bigButton("Allow update notifications", this::askNotifications));
+        }
+    }
+
+    /** Android 13+ asks before an app may post notifications; the answer comes back in SettingsActivity. */
+    private void askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return;
+        a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, SettingsActivity.REQ_NOTIFY);
     }
 
     /** How many of the four permissions the panel needs are still missing (the red dot on the Setup icon). */

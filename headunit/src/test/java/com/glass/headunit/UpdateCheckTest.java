@@ -57,4 +57,19 @@ public class UpdateCheckTest {
         assertTrue(UpdateCheck.due(10 * h, 22 * h));
         assertTrue(UpdateCheck.due(10 * h, 9 * h));   // the clock went back
     }
+
+    @Test public void notifiesOnceForANewVersion() {
+        assertTrue(UpdateCheck.shouldNotify("0.10.3-headunit", "0.10.4", "", false));
+        assertFalse(UpdateCheck.shouldNotify("0.10.3-headunit", "0.10.4", "0.10.4", false));   // already notified or dismissed
+        assertTrue(UpdateCheck.shouldNotify("0.10.3-headunit", "0.10.5", "0.10.4", false));    // a newer one after that
+    }
+
+    @Test public void neverNotifiesDuringADrive() {
+        assertFalse(UpdateCheck.shouldNotify("0.10.3", "0.10.4", "", true));
+    }
+
+    @Test public void noNoticeWhenNotNewer() {
+        assertFalse(UpdateCheck.shouldNotify("0.10.4-headunit", "0.10.4", "", false));
+        assertFalse(UpdateCheck.shouldNotify("0.10.4", "", "", false));
+    }
 }

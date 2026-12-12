@@ -72,6 +72,16 @@ final class UpdateCheck {
         return lastCheckMs <= 0 || nowMs < lastCheckMs || nowMs - lastCheckMs >= EVERY_MS;
     }
 
+    /**
+     * True when the notice for this release should go up now: it is newer than the installed app, no notice went up
+     * for it before (tapped, swiped away or still showing), and no drive is under way.
+     */
+    static boolean shouldNotify(String installed, String release, String notified, boolean driving) {
+        if (driving || release == null || release.isEmpty()) return false;
+        if (clean(release).equals(clean(notified))) return false;
+        return newer(installed, release);
+    }
+
     /** "v0.10.3" and "0.10.3-headunit" both give "0.10.3". */
     static String clean(String v) {
         if (v == null) return "";
