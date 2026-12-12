@@ -33,6 +33,11 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
         <package android:name="com.google.android.apps.maps" />
+        <!-- Apps that open a place on a map: the map switcher offers them even when their name gives no hint. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
         <!-- So the settings screen can tell whether this app is the unit's home app. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
