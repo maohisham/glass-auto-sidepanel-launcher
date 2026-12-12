@@ -1,0 +1,156 @@
+# Builds, signs and publishes a release when a version tag is pushed.
+#
+#   git tag v0.10.4 && git push origin v0.10.4
+#
+# The tag must match versionName in headunit/build.gradle (without "-headunit"),
+# and docs/release-notes/<version>.md must exist. The in-app updater reads
+# releases/latest, so the release is published as latest, never as a draft or
+# pre-release, and the APK must be signed with the same key as every earlier one.
+#
+# Needs four repository secrets (Settings > Secrets and variables > Actions):
+#   RELEASE_KEYSTORE_BASE64  the keystore file (headunit/keystore/*.jks), base64-encoded
+#   RELEASE_STORE_PASSWORD   storePassword from keystore.properties
+#   RELEASE_KEY_ALIAS        keyAlias from keystore.properties
+#   RELEASE_KEY_PASSWORD     keyPassword from keystore.properties
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag, version and release notes
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          NAME=$(sed -n "s/^ *versionName '\(.*\)'.*/\1/p" headunit/build.gradle)
+          CODE=$(sed -n 's/^ *versionCode \([0-9]*\).*/\1/p' headunit/build.gradle)
+          echo "Tag $TAG, versionName $NAME, versionCode $CODE"
+          if [ "${NAME%-headunit}" != "$VERSION" ]; then
+            echo "::error::Tag $TAG doesn't match versionName '$NAME' in headunit/build.gradle. Bump the version, commit, and tag that commit."
+            exit 1
+          fi
+          NOTES="docs/release-notes/$VERSION.md"
+          if [ ! -s "$NOTES" ]; then
+            echo "::error::Missing $NOTES. Write the release notes there before tagging."
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release for $TAG already exists. Delete it first if you want this workflow to rebuild it."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Put the signing key in place
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Secret RELEASE_${v} is not set. See the top of .github/workflows/release.yml."
+              exit 1
+            fi
+          done
+          umask 077
+          mkdir -p headunit/keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > headunit/keystore/release.jks
+          # Backslashes are escapes in a .properties file, so double them.
+          esc() { printf '%s' "${1//\\/\\\\}"; }
+          {
+            echo "storeFile=keystore/release.jks"
+            echo "storePassword=$(esc "$STORE_PASSWORD")"
+            echo "keyAlias=$(esc "$KEY_ALIAS")"
+            echo "keyPassword=$(esc "$KEY_PASSWORD")"
+          } > headunit/keystore/keystore.properties
+
+      - name: Run the unit tests and build the release APK
+        run: ./gradlew --no-daemon :headunit:testDebugUnitTest :headunit:assembleRelease
+
+      - name: Check the signature and version against the last release
+        run: |
+          set -euo pipefail
+          APK=headunit/build/outputs/apk/release/headunit-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::$APK was not built. The release build is unsigned, so the key was not picked up."
+            ls -la headunit/build/outputs/apk/release/ || true
+            exit 1
+          fi
+          BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          cert() { "$BT/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
+          badging() { "$BT/aapt2" dump badging "$1" | sed -n 1p; }
+          NEW_CERT=$(cert "$APK")
+          echo "New APK: $(badging "$APK")"
+          echo "New APK signing certificate SHA-256: $NEW_CERT"
+          if badging "$APK" | grep -q "versionCode='$VERSION_CODE'"; then :; else
+            echo "::error::The APK's versionCode isn't $VERSION_CODE."; exit 1
+          fi
+
+          mkdir -p prev
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir prev 2>/dev/null; then
+            PREV=$(find prev -name "*.apk" | sed -n 1p)
+            PREV_CERT=$(cert "$PREV")
+            PREV_CODE=$(badging "$PREV" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+            echo "Last release: $(badging "$PREV")"
+            if [ "$NEW_CERT" != "$PREV_CERT" ]; then
+              echo "::error::The APK is signed with a different key ($NEW_CERT) than the last release ($PREV_CERT). The app would refuse this update. Check RELEASE_KEYSTORE_BASE64 and RELEASE_KEY_ALIAS."
+              exit 1
+            fi
+            if [ "$VERSION_CODE" -le "$PREV_CODE" ]; then
+              echo "::error::versionCode $VERSION_CODE is not higher than the last release's ($PREV_CODE)."
+              exit 1
+            fi
+          else
+            echo "::warning::No earlier release APK found, so the signing key could not be compared."
+          fi
+
+          OUT="GlassSidePanel-$VERSION-headunit.apk"
+          cp "$APK" "$OUT"
+          SHA=$(sha256sum "$OUT" | cut -d' ' -f1)
+          # shellcheck disable=SC2016 # the backticks are Markdown, not a command
+          { cat "docs/release-notes/$VERSION.md"; printf '\nSHA-256: `%s`\n' "$SHA"; } > release-notes.md
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          echo "### $OUT" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256: \`$SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the release
+        run: |
+          gh release create "$TAG" "$OUT" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --latest \
+            --title "Auto Panel Launcher $VERSION" \
+            --notes-file release-notes.md
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf headunit/keystore

@@ -174,6 +174,37 @@ keyPassword=...
 
 Back both files up outside this folder. Without them, the build falls back to the debug key, and an APK signed with a different key can't install over one already on the unit. Never commit them.
 
+### Releasing
+
+Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`. It runs the unit tests, builds the release APK, signs it with the same key, checks that the key and a higher versionCode match the last release, and publishes `GlassSidePanel-X.Y.Z-headunit.apk` as the latest release (not a draft or pre-release), which is what the in-app updater reads.
+
+Once, add these repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+|---|---|
+| `RELEASE_KEYSTORE_BASE64` | The keystore file, base64-encoded (below) |
+| `RELEASE_STORE_PASSWORD` | `storePassword` from `keystore.properties` |
+| `RELEASE_KEY_ALIAS` | `keyAlias` from `keystore.properties` |
+| `RELEASE_KEY_PASSWORD` | `keyPassword` from `keystore.properties` |
+
+To base64-encode the keystore as one line:
+
+```bash
+base64 -w0 headunit/keystore/headunit.jks > keystore.b64            # Linux
+base64 -i headunit/keystore/headunit.jks -o keystore.b64            # macOS
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("headunit\keystore\headunit.jks")) | Set-Content keystore.b64   # Windows PowerShell
+```
+
+Paste the contents of `keystore.b64` as the secret, then delete `keystore.b64`. With the `gh` CLI instead: `gh secret set RELEASE_KEYSTORE_BASE64 < keystore.b64`.
+
+For each release:
+
+1. Raise `versionCode` and `versionName` in `headunit/build.gradle`.
+2. Write the notes in `docs/release-notes/X.Y.Z.md`. The workflow adds the SHA-256 line.
+3. Commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The tag must match `versionName` (without `-headunit`). If a release for the tag already exists, the workflow stops, so delete a release made by hand first.
+
 ### Project layout
 
 | Folder | What it is |
