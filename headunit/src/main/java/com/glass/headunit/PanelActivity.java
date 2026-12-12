@@ -671,7 +671,8 @@ public class PanelActivity extends Activity {
         }
         if (helperAsked || auto) {
             if (auto && !helperAsked && SplitPlan.wantedMapFirst(Settings.of(this).swapSides()))
-                Spike.log("panel start: the window helper is off, so the map opens beside the panel and the unit puts it on the last side");
+                Spike.log("panel start: the window helper is " + (SplitHelperService.enabled(this) ? "on but has not connected for minutes" : "off")
+                        + ", so the map opens beside the panel and the unit puts it on the last side");
             Spike.log("opening the map app beside the panel" + (helperAsked ? " (window helper)" : " (panel start)"));
             handler.postDelayed(() -> panel.openMaps(false), 800);
         }

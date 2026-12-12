@@ -95,10 +95,13 @@ public class SplitHelperService extends AccessibilityService {
             if (SplitPlan.wrongSide(mapFirst, SplitPlan.wantedMapFirst(s.swapSides()))) {
                 // the split came up the other way round (the unit restored it, or the map was opened beside the panel): start it again
                 Spike.log("helper: split-screen is on with the map on the wrong side; leaving it and laying the screen out again");
-                toggleSplit();
-                handler.postDelayed(() -> {
-                    if (SplitPlan.firstRoute(s.swapSides(), s.splitRefused()) == SplitPlan.ROUTE_MAP_FIRST) toggleLayout(s, true); else panelRoute(s);
-                }, 1500);
+                if (!toggleSplit()) {
+                    // laying it out again from inside the split only repeats the same layout and drags the divider about:
+                    // leave the screen as it is (the next start, which lays out from scratch, puts it right)
+                    Spike.log("helper: the unit would not leave the split, so the screen is left as it is");
+                    return true;
+                }
+                handler.postDelayed(() -> runRoute(s), 1500);
                 return true;
             }
             Spike.log("helper: split-screen already on");
@@ -106,13 +109,44 @@ public class SplitHelperService extends AccessibilityService {
             handler.postDelayed(() -> logLayout("already split"), 3000);
             return true;
         }
-        if (SplitPlan.firstRoute(s.swapSides(), s.splitRefused()) == SplitPlan.ROUTE_MAP_FIRST) {
+        runRoute(s);
+        return true;
+    }
+
+    /** Lays the screen out by the route for this unit and the wanted side (SplitPlan.firstRoute). */
+    private void runRoute(final Settings s) {
+        int route = SplitPlan.firstRoute(s.swapSides(), s.splitRefused());
+        if (route == SplitPlan.ROUTE_MAP_FIRST) {
             Spike.log("helper: the map should be on the first side, so starting with the map app and the split-screen action");
             toggleLayout(s, true);
+        } else if (route == SplitPlan.ROUTE_PANEL_BESIDE_MAP) {
+            mapThenPanelBeside(s);
         } else {
             panelRoute(s);
         }
-        return true;
+    }
+
+    /** When the split-screen action was refused or showed no split: the route without it that puts the map on the wanted side. */
+    private void routeWithoutToggle(final Settings s) {
+        if (SplitPlan.wantedMapFirst(s.swapSides())) mapThenPanelBeside(s); else panelRoute(s);
+    }
+
+    /**
+     * The map full screen, then the panel opened beside it: an app opened beside another lands on the last side, so the
+     * panel ends up last (right) and the map first, without the split-screen action.
+     */
+    private void mapThenPanelBeside(final Settings s) {
+        Spike.log("helper: the map should be on the first side and the unit refuses the split action, so opening the map and then the panel beside it");
+        openMaps(false);
+        handler.postDelayed(() -> {
+            openPanelBeside();
+            waitForDivider(0);
+            handler.postDelayed(() -> {
+                if (dividerBounds() != null) { logLayout("map, then panel beside"); return; }
+                Spike.log("helper: no split after opening the panel beside the map; the panel opens the map beside itself instead");
+                panelRoute(s);
+            }, 7000);
+        }, 1500);
     }
 
     /** The panel opens the map beside itself, which makes the system split the screen (the map lands on the unit's own side). */
@@ -140,15 +174,15 @@ public class SplitHelperService extends AccessibilityService {
         if (panelFirst) openPanel(false); else openMaps(false);
         handler.postDelayed(() -> {
             if (!toggleSplit()) {
-                Spike.log("helper: the unit refused the split-screen action" + (fallBack ? "; using the panel route instead" : "; leaving the first app full-screen"));
-                if (fallBack) panelRoute(s);
+                Spike.log("helper: the unit refused the split-screen action" + (fallBack ? "; using a route without it" : "; leaving the first app full-screen"));
+                if (fallBack) routeWithoutToggle(s);
                 return;
             }
             handler.postDelayed(() -> {
                 if (panelFirst) openMaps(true); else openPanelBeside();
                 settleThenMove(-1f, 0, 0);
                 handler.postDelayed(() -> {
-                    if (dividerBounds() == null && fallBack) { Spike.log("helper: no split after the split action; using the panel route instead"); panelRoute(s); }
+                    if (dividerBounds() == null && fallBack) { Spike.log("helper: no split after the split action; using a route without it"); routeWithoutToggle(s); }
                     else logLayout(route);
                 }, 7000);
             }, 1200);
@@ -204,11 +238,17 @@ public class SplitHelperService extends AccessibilityService {
         boolean landscape = screen.width() >= screen.height();
         // the unit decides which side the second app lands on, so the map's share goes to the side the map really is on
         Boolean mapFirst = mapIsFirst(d, landscape);
-        boolean mapAtEnd = mapFirst == null ? s.swapSides() : !mapFirst;
+        // before the map has drawn its window, the panel's own window says which side the map is on
+        Rect p0 = panelBounds;
+        Float panelCentre = p0 == null || p0.width() >= screen.width() * 0.9f ? null : (landscape ? p0.exactCenterX() : p0.exactCenterY());
+        float dividerCentre = landscape ? d.exactCenterX() : d.exactCenterY();
+        boolean mapAtEnd = SplitPlan.mapAtEnd(mapFirst, panelCentre, dividerCentre, s.swapSides());
         float target = SplitPlan.dividerFraction(share, mapAtEnd);
         float now = landscape ? d.exactCenterX() / screen.width() : d.exactCenterY() / screen.height();
         Spike.log(String.format(java.util.Locale.US, "helper: map share %.0f%%, map is %s, divider at %.0f%% -> target %.0f%%",
-                share * 100, mapFirst == null ? "on an unknown side (using the swap setting)" : (mapFirst ? "first" : "last"), now * 100, target * 100));
+                share * 100, mapFirst != null ? (mapFirst ? "first" : "last")
+                        : panelCentre != null ? (mapAtEnd ? "last (judged by the panel's window)" : "first (judged by the panel's window)")
+                        : "on an unknown side (using the swap setting)", now * 100, target * 100));
         if (!SplitPlan.needsDrag(now, target)) {
             Rect p = panelBounds;
             if (attempt == 0 && landscape && p != null && p.width() < screen.width() * 0.9f
@@ -334,9 +374,11 @@ public class SplitHelperService extends AccessibilityService {
     }
 
     boolean toggleSplit() {
+        boolean wasSplit = isSplit();
         boolean ok = performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN);
-        Spike.log("helper: toggle split-screen -> " + (ok ? "accepted" : "refused"));
-        Settings.of(this).setSplitRefused(!ok);   // a unit that refuses it gets the panel route from now on
+        Spike.log("helper: toggle split-screen" + (wasSplit ? " (to leave it)" : "") + " -> " + (ok ? "accepted" : "refused"));
+        // a unit that refuses to START a split gets a route without the action from now on; refusing to leave one says nothing about that
+        if (SplitPlan.toggleTellsRefusal(wasSplit)) Settings.of(this).setSplitRefused(!ok);
         return ok;
     }
 

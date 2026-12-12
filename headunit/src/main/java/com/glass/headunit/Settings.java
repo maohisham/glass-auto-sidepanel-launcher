@@ -27,8 +27,10 @@ final class Settings {
     void setRadioStation(String name, String logo) { sp.edit().putString("radioStation", name).putString("radioStationLogo", logo).apply(); }
 
     /** The unit refused the split-screen action the last time the window helper pressed it. */
-    boolean splitRefused() { return sp.getBoolean("splitRefused", false); }
-    void setSplitRefused(boolean v) { if (v != splitRefused()) sp.edit().putBoolean("splitRefused", v).apply(); }
+    // Whether the unit refused to START split-screen through the helper's action. A new key: the old "splitRefused" was
+    // also set when a unit only refused to LEAVE a split, and that stale value put the panel on the left at every start.
+    boolean splitRefused() { return sp.getBoolean("splitRefusedStart", false); }
+    void setSplitRefused(boolean v) { if (v != splitRefused()) sp.edit().putBoolean("splitRefusedStart", v).apply(); }
 
     int theme() {
         // the redesign moves everyone to Auto once; after that the choice is theirs again
