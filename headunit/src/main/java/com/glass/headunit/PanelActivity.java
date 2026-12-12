@@ -17,6 +17,8 @@ public class PanelActivity extends Activity {
 
     /** Set by the window helper at boot: open the map app beside this panel as soon as it is up. */
     static final String EXTRA_BESIDE = "beside";
+    /** Set while the panel is in front: opens the map beside the panel again (the helper uses it to swap the sides). */
+    static volatile Runnable relaunchMap;
     /** Set by the window helper when it has already put the map in place and opened the panel beside it: do not open the map again. */
     static final String EXTRA_MAP_READY = "map_ready";
 
@@ -590,6 +592,7 @@ public class PanelActivity extends Activity {
         Updater.get(this).checkIfDue();   // a dot on Settings → Setup and one Android notification per version: nothing is drawn on the panel
         if (!demo) PanelFront.set(true);   // the floating bubbles stay off the panel itself
         SplitHelperService.panelBounds = getWindowManager().getCurrentWindowMetrics().getBounds();   // the helper checks it meets the divider
+        if (!demo) relaunchMap = () -> handler.post(() -> { Spike.log("swap: opening the map beside the panel again"); panel.openMaps(false); });
         ReturnButton.hide(this);   // the panel is back in front: the floating way back is no longer needed
         getSharedPreferences("pins", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(pinsChanged);
         panel.refreshApps();       // a map app may have been installed or chosen while the panel was away
@@ -683,6 +686,7 @@ public class PanelActivity extends Activity {
         super.onStop();
         if (!demo) { PanelFront.set(false); BubbleService.apply(this); }   // the bubbles come back over other apps
         SplitHelperService.panelBounds = null;
+        relaunchMap = null;
         handler.removeCallbacks(tick);
         handler.removeCallbacks(demoStep);
         getSharedPreferences("pins", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(pinsChanged);

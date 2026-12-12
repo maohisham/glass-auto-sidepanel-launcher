@@ -202,10 +202,9 @@ public class SplitPlanTest {
     }
 
     @Test
-    public void aUnitThatRefusedTheSplitActionGetsARouteWithoutItForTheWantedSide() {
-        // panel on the right (default): the map opens first and the panel beside it, so the panel lands last
-        assertEquals(SplitPlan.ROUTE_PANEL_BESIDE_MAP, SplitPlan.firstRoute(false, true));
-        // panel on the left: the panel opens the map beside itself, so the map lands last
+    public void aUnitThatRefusedTheSplitActionGetsThePanelRoute() {
+        // the panel opening the map beside itself needs no split-screen action; a launch from the helper starts no split
+        assertEquals(SplitPlan.ROUTE_PANEL_FIRST, SplitPlan.firstRoute(false, true));
         assertEquals(SplitPlan.ROUTE_PANEL_FIRST, SplitPlan.firstRoute(true, true));
     }
 
@@ -256,5 +255,19 @@ public class SplitPlanTest {
     public void withNeitherWindowKnownTheSwapSettingStandsIn() {
         assertTrue(SplitPlan.mapAtEnd(null, null, 900f, true));
         assertFalse(SplitPlan.mapAtEnd(null, null, 900f, false));
+    }
+
+    @Test
+    public void aWrongSidedSplitIsSwappedByRelaunchOnlyWhenTheUnitRefusesTheAction() {
+        // the 12 Dec 17:01 boot: map last, panel first, wanted the other way, toggle refused
+        assertTrue(SplitPlan.swapByRelaunch(true, true, 0));
+        assertFalse(SplitPlan.swapByRelaunch(false, true, 0));   // already right
+        assertFalse(SplitPlan.swapByRelaunch(true, false, 0));   // the split action works: it does the fixing
+    }
+
+    @Test
+    public void theSwapIsTriedOncePerLayout() {
+        assertFalse(SplitPlan.swapByRelaunch(true, true, SplitPlan.MAX_SWAPS));
+        assertFalse(SplitPlan.swapByRelaunch(true, true, 2));
     }
 }

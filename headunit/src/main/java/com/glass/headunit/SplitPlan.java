@@ -14,12 +14,8 @@ final class SplitPlan {
     /** True when the map's window lies before the divider (left, or top), judged by where the unit really put it. */
     static boolean mapIsFirst(float mapCenter, float dividerCenter) { return mapCenter < dividerCenter; }
 
-    /**
-     * The ways to lay the screen out at start: the panel opens the map beside itself (the map lands last), the map first
-     * with the split-screen action, or the map full screen with the panel opened beside it (the panel lands last, no
-     * split-screen action needed).
-     */
-    static final int ROUTE_PANEL_FIRST = 0, ROUTE_MAP_FIRST = 1, ROUTE_PANEL_BESIDE_MAP = 2;
+    /** The two ways to lay the screen out at start. */
+    static final int ROUTE_PANEL_FIRST = 0, ROUTE_MAP_FIRST = 1;
 
     /**
      * The route to try first. The panel-first route (the panel opens the map beside itself) leaves the map on whichever
@@ -29,15 +25,12 @@ final class SplitPlan {
     static int firstRoute(boolean swapSides) { return swapSides ? ROUTE_PANEL_FIRST : ROUTE_MAP_FIRST; }
 
     /**
-     * The route for this unit. A unit that refused the split-screen action needs a route without it, and which one
-     * depends on the wanted side: an app opened beside another lands on the last side, so the panel opens the map beside
-     * itself when the panel belongs first (left), and the panel is opened beside the map when the map belongs first.
-     * (The panel route alone used to be given to every such unit, which put the panel on the left whatever the setting.)
+     * The route for this unit: a unit that refused the split-screen action gets the panel route, which needs no such
+     * action (the panel opens the map beside itself). The map then lands last; when it belongs first, the sides are
+     * swapped afterwards by opening the map beside the panel once more (see swapByRelaunch). Opening the panel beside
+     * the map from the helper does not work: with no split yet, a launch from a service does not start one (12 Dec log).
      */
-    static int firstRoute(boolean swapSides, boolean splitRefused) {
-        if (!splitRefused) return firstRoute(swapSides);
-        return wantedMapFirst(swapSides) ? ROUTE_PANEL_BESIDE_MAP : ROUTE_PANEL_FIRST;
-    }
+    static int firstRoute(boolean swapSides, boolean splitRefused) { return splitRefused ? ROUTE_PANEL_FIRST : firstRoute(swapSides); }
 
     /**
      * True when the panel opens the map beside itself at start, rather than leaving it to the window helper: only when
@@ -52,6 +45,19 @@ final class SplitPlan {
      * sent every later start down the route that puts the panel on the left.
      */
     static boolean toggleTellsRefusal(boolean wasSplit) { return !wasSplit; }
+
+    /** The most times one layout asks the panel to open the map beside itself again to swap the sides. */
+    static final int MAX_SWAPS = 1;
+
+    /**
+     * True when the sides should be swapped by opening the map beside the panel once more: the screen is split with the
+     * map on the wrong side, the unit won't leave the split with the split-screen action (so the usual fix can't run),
+     * and this layout has not tried it yet. On Mau's unit (12 Dec, 16:57) that launch, made from the panel while the
+     * split was on with the panel first, came back with the map first and the panel last.
+     */
+    static boolean swapByRelaunch(boolean wrongSide, boolean splitRefused, int swapsTried) {
+        return wrongSide && splitRefused && swapsTried < MAX_SWAPS;
+    }
 
     /**
      * Whether the map is on the last side, for the divider's target. The map's own window decides when it was found;

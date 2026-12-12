@@ -82,6 +82,7 @@ public class SplitHelperService extends AccessibilityService {
         long now = SystemClock.elapsedRealtime();
         if (layoutStartedAt != 0 && now - layoutStartedAt < 60_000L) { Spike.log("helper: layout already started, skipping"); return false; }
         layoutStartedAt = now;
+        swapsTried = 0;
         final Settings s = Settings.of(this);
         String map = MapAppRepo.selected(this);
         if (!MapsAutoOpen.shouldOpen(s.autoOpenMaps(), map != null, true, false)) {
@@ -97,8 +98,8 @@ public class SplitHelperService extends AccessibilityService {
                 Spike.log("helper: split-screen is on with the map on the wrong side; leaving it and laying the screen out again");
                 if (!toggleSplit()) {
                     // laying it out again from inside the split only repeats the same layout and drags the divider about:
-                    // leave the screen as it is (the next start, which lays out from scratch, puts it right)
-                    Spike.log("helper: the unit would not leave the split, so the screen is left as it is");
+                    // ask the panel to open the map beside itself once more, which swaps the sides on this unit
+                    swapByRelaunch("the unit would not leave the split");
                     return true;
                 }
                 handler.postDelayed(() -> runRoute(s), 1500);
@@ -115,38 +116,42 @@ public class SplitHelperService extends AccessibilityService {
 
     /** Lays the screen out by the route for this unit and the wanted side (SplitPlan.firstRoute). */
     private void runRoute(final Settings s) {
-        int route = SplitPlan.firstRoute(s.swapSides(), s.splitRefused());
-        if (route == SplitPlan.ROUTE_MAP_FIRST) {
+        if (SplitPlan.firstRoute(s.swapSides(), s.splitRefused()) == SplitPlan.ROUTE_MAP_FIRST) {
             Spike.log("helper: the map should be on the first side, so starting with the map app and the split-screen action");
             toggleLayout(s, true);
-        } else if (route == SplitPlan.ROUTE_PANEL_BESIDE_MAP) {
-            mapThenPanelBeside(s);
         } else {
             panelRoute(s);
         }
     }
 
-    /** When the split-screen action was refused or showed no split: the route without it that puts the map on the wanted side. */
-    private void routeWithoutToggle(final Settings s) {
-        if (SplitPlan.wantedMapFirst(s.swapSides())) mapThenPanelBeside(s); else panelRoute(s);
-    }
+    /** The split-screen action was refused or showed no split: the panel opens the map beside itself instead. */
+    private void routeWithoutToggle(final Settings s) { panelRoute(s); }
+
+    private int swapsTried;
 
     /**
-     * The map full screen, then the panel opened beside it: an app opened beside another lands on the last side, so the
-     * panel ends up last (right) and the map first, without the split-screen action.
+     * The map is on the wrong side and the split-screen action can't be used to start over. The panel opens the map
+     * beside itself once more: on a split that is already on with the panel first, this unit answered with the map first
+     * (12 Dec 16:57). Once per layout; the result is read back and logged either way.
      */
-    private void mapThenPanelBeside(final Settings s) {
-        Spike.log("helper: the map should be on the first side and the unit refuses the split action, so opening the map and then the panel beside it");
-        openMaps(false);
-        handler.postDelayed(() -> {
-            openPanelBeside();
-            waitForDivider(0);
-            handler.postDelayed(() -> {
-                if (dividerBounds() != null) { logLayout("map, then panel beside"); return; }
-                Spike.log("helper: no split after opening the panel beside the map; the panel opens the map beside itself instead");
-                panelRoute(s);
-            }, 7000);
-        }, 1500);
+    private void swapByRelaunch(String why) {
+        Runnable ask = PanelActivity.relaunchMap;
+        if (ask == null) { Spike.log("helper: " + why + ", and the panel is not in front to swap the sides"); return; }
+        if (swapsTried >= SplitPlan.MAX_SWAPS) { Spike.log("helper: the sides were already swapped once for this layout; leaving them"); return; }
+        swapsTried++;
+        Spike.log("helper: " + why + ": asking the panel to open the map beside itself again, to swap the sides");
+        ask.run();
+        handler.postDelayed(() -> { logLayout("after the swap"); settleThenMove(-1f, 0, 0); }, 5000);
+    }
+
+    /** After a layout by the panel route: a map on the wrong side is swapped when the unit can't do it with the split action. */
+    private void fixSideAfterLayout(String why) {
+        Settings s = Settings.of(this);
+        Rect d = dividerBounds();
+        if (d == null) return;
+        Boolean mapFirst = mapIsFirst(d, screen().width() >= screen().height());
+        boolean wrong = SplitPlan.wrongSide(mapFirst, SplitPlan.wantedMapFirst(s.swapSides()));
+        if (SplitPlan.swapByRelaunch(wrong, s.splitRefused(), swapsTried)) swapByRelaunch(why);
     }
 
     /** The panel opens the map beside itself, which makes the system split the screen (the map lands on the unit's own side). */
@@ -161,6 +166,8 @@ public class SplitHelperService extends AccessibilityService {
             if (dividerBounds() == null) toggleLayout(s, false);
             else logLayout("panel opens map");
         }, 6000);
+        // later, once the first divider moves are over: the unit puts the map last, so a map that belongs first is swapped
+        handler.postDelayed(() -> fixSideAfterLayout("the map landed on the wrong side"), 11_000);
     }
 
     /**
