@@ -14,8 +14,12 @@ final class SplitPlan {
     /** True when the map's window lies before the divider (left, or top), judged by where the unit really put it. */
     static boolean mapIsFirst(float mapCenter, float dividerCenter) { return mapCenter < dividerCenter; }
 
-    /** The two ways to lay the screen out at start. */
-    static final int ROUTE_PANEL_FIRST = 0, ROUTE_MAP_FIRST = 1;
+    /**
+     * The ways to lay the screen out at start: the panel opens the map beside itself (the map lands last), the map first
+     * with the split-screen action, or the map full screen with the panel opened beside it (the panel lands last, no
+     * split-screen action needed).
+     */
+    static final int ROUTE_PANEL_FIRST = 0, ROUTE_MAP_FIRST = 1, ROUTE_PANEL_BESIDE_MAP = 2;
 
     /**
      * The route to try first. The panel-first route (the panel opens the map beside itself) leaves the map on whichever
@@ -25,13 +29,40 @@ final class SplitPlan {
     static int firstRoute(boolean swapSides) { return swapSides ? ROUTE_PANEL_FIRST : ROUTE_MAP_FIRST; }
 
     /**
-     * The route for this unit: a unit that refused the split-screen action gets the panel route, which needs no such
-     * action (the panel opens the map beside itself, and on such a unit the map has landed on the side it should).
+     * The route for this unit. A unit that refused the split-screen action needs a route without it, and which one
+     * depends on the wanted side: an app opened beside another lands on the last side, so the panel opens the map beside
+     * itself when the panel belongs first (left), and the panel is opened beside the map when the map belongs first.
+     * (The panel route alone used to be given to every such unit, which put the panel on the left whatever the setting.)
      */
-    static int firstRoute(boolean swapSides, boolean splitRefused) { return splitRefused ? ROUTE_PANEL_FIRST : firstRoute(swapSides); }
+    static int firstRoute(boolean swapSides, boolean splitRefused) {
+        if (!splitRefused) return firstRoute(swapSides);
+        return wantedMapFirst(swapSides) ? ROUTE_PANEL_BESIDE_MAP : ROUTE_PANEL_FIRST;
+    }
 
-    /** True when the panel opens the map beside itself at start, rather than leaving it to the window helper. */
-    static boolean panelOpensMap(boolean splitRefused, boolean swapSides) { return splitRefused || !wantedMapFirst(swapSides); }
+    /**
+     * True when the panel opens the map beside itself at start, rather than leaving it to the window helper: only when
+     * the panel belongs first, because the map opened beside the panel lands last. A unit that refuses the split-screen
+     * action is no exception any more: the helper opens the panel beside the map there instead.
+     */
+    static boolean panelOpensMap(boolean splitRefused, boolean swapSides) { return !wantedMapFirst(swapSides); }
+
+    /**
+     * Whether a toggle of split-screen says anything about the unit refusing it. Only a toggle that tries to START a split
+     * does: some units refuse to leave a split through the same action but start one fine, and remembering that refusal
+     * sent every later start down the route that puts the panel on the left.
+     */
+    static boolean toggleTellsRefusal(boolean wasSplit) { return !wasSplit; }
+
+    /**
+     * Whether the map is on the last side, for the divider's target. The map's own window decides when it was found;
+     * before the map has drawn, the panel's own window does (the map is on the other side of the divider); only when
+     * neither is known does the swap setting (the wanted side) stand in. panelCentre is null when the panel is not shown.
+     */
+    static boolean mapAtEnd(Boolean mapFirst, Float panelCentre, float dividerCentre, boolean swapSides) {
+        if (mapFirst != null) return !mapFirst;
+        if (panelCentre != null) return panelCentre < dividerCentre;
+        return swapSides;
+    }
 
     /** True when the map should be on the first (left or top) side: the panel is not on the left. */
     static boolean wantedMapFirst(boolean swapSides) { return !swapSides; }

@@ -202,9 +202,10 @@ public class SplitPlanTest {
     }
 
     @Test
-    public void aUnitThatRefusedTheSplitActionGetsThePanelRoute() {
-        // the panel opening the map beside itself needs no split-screen action
-        assertEquals(SplitPlan.ROUTE_PANEL_FIRST, SplitPlan.firstRoute(false, true));
+    public void aUnitThatRefusedTheSplitActionGetsARouteWithoutItForTheWantedSide() {
+        // panel on the right (default): the map opens first and the panel beside it, so the panel lands last
+        assertEquals(SplitPlan.ROUTE_PANEL_BESIDE_MAP, SplitPlan.firstRoute(false, true));
+        // panel on the left: the panel opens the map beside itself, so the map lands last
         assertEquals(SplitPlan.ROUTE_PANEL_FIRST, SplitPlan.firstRoute(true, true));
     }
 
@@ -215,9 +216,45 @@ public class SplitPlanTest {
     }
 
     @Test
-    public void thePanelOpensTheMapItselfOnAUnitThatRefusedTheSplitAction() {
-        assertTrue(SplitPlan.panelOpensMap(true, false));
-        assertFalse(SplitPlan.panelOpensMap(false, false));   // map first on a unit that splits: the helper does it
+    public void thePanelOpensTheMapItselfOnlyWhenThePanelBelongsFirst() {
+        // the 12 Dec boot log: panel-on-left OFF, refusal remembered, the panel opened the map beside itself and the
+        // unit put the map on the right. The panel must hand that to the helper instead.
+        assertFalse(SplitPlan.panelOpensMap(true, false));
+        assertFalse(SplitPlan.panelOpensMap(false, false));   // map first: the helper does it
         assertTrue(SplitPlan.panelOpensMap(false, true));     // panel first: the panel always opened the map
+        assertTrue(SplitPlan.panelOpensMap(true, true));
+    }
+
+    @Test
+    public void withTheRefusalRememberedAndThePanelOnTheRightThePanelHandsOffToTheHelper() {
+        boolean panelOpens = SplitPlan.panelOpensMap(true, false);
+        assertTrue(SplitPlan.panelHandsOff(true, !panelOpens, false, false));
+    }
+
+    @Test
+    public void onlyATryToStartASplitRecordsARefusal() {
+        assertTrue(SplitPlan.toggleTellsRefusal(false));    // not split: the toggle tried to start one
+        assertFalse(SplitPlan.toggleTellsRefusal(true));    // split: the toggle tried to leave it (refused in the 12 Dec log)
+    }
+
+    @Test
+    public void theMapsSideComesFromItsWindowWhenFound() {
+        assertTrue(SplitPlan.mapAtEnd(false, 300f, 900f, false));
+        assertFalse(SplitPlan.mapAtEnd(true, 1400f, 900f, true));
+    }
+
+    @Test
+    public void beforeTheMapDrawsThePanelsWindowSaysWhereTheMapIs() {
+        // the 12 Dec boot log: panel [0,1344], divider at 1013 px, map window not found yet, panel-on-left OFF.
+        // The map is on the last side, so the divider goes to 45% (not 55% from the swap setting).
+        assertTrue(SplitPlan.mapAtEnd(null, 672f, 1013f, false));
+        assertEquals(0.45f, SplitPlan.dividerFraction(0.55f, SplitPlan.mapAtEnd(null, 672f, 1013f, false)), 0.001f);
+        assertFalse(SplitPlan.mapAtEnd(null, 1400f, 900f, true));
+    }
+
+    @Test
+    public void withNeitherWindowKnownTheSwapSettingStandsIn() {
+        assertTrue(SplitPlan.mapAtEnd(null, null, 900f, true));
+        assertFalse(SplitPlan.mapAtEnd(null, null, 900f, false));
     }
 }
