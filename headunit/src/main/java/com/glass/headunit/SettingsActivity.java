@@ -84,6 +84,7 @@ public class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         rebuildBody();          // picks up a permission, zone or home app changed while Settings was away
+        Updater.get(this).checkIfDue();
         BubbleService.apply(this); // picks up a permission granted while Settings was away
     }
 
@@ -110,7 +111,7 @@ public class SettingsActivity extends Activity {
     private void buildRail() {
         rail.removeAllViews();
         Icon[] icons = {Icon.GAUGE, Icon.NOTE, Icon.MAPS, Icon.SUN, Icon.CAR, Icon.BUBBLES, Icon.HOME, Icon.SETTINGS};
-        boolean dot = ChecklistSummary.dot(pages.missingPermissions());
+        boolean dot = ChecklistSummary.dot(pages.missingPermissions()) || Updater.get(this).available() != null;
         for (int i = 0; i < SettingsGroups.KEYS.length; i++) {
             final int idx = i;
             String key = SettingsGroups.KEYS[i];

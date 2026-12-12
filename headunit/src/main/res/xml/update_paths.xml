@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only file the installer is shown: a downloaded update, in the app's cache. -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+</paths>
